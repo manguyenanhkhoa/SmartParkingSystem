@@ -1,0 +1,97 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Tổng quan";
+    var legend = new[]
+    {
+        ("occ", "Đang sử dụng", Model.Occupied),
+        ("res", "Đã đặt", Model.Reserved),
+        ("free", "Trống", Model.Free),
+        ("mt", "Bảo trì", Model.Maintenance)
+    };
+}
+
+<div class="stats">
+    <div class="stat">
+        <div class="label">Tổng chỗ đỗ</div>
+        <div class="value">@Model.Total</div>
+        <div class="note">Tổng số chỗ trong hệ thống</div>
+    </div>
+    <div class="stat">
+        <div class="label">Còn trống</div>
+        <div class="value green-text">@Model.Free</div>
+        <div class="note">@Model.Percent(Model.Free)% tổng số chỗ</div>
+    </div>
+    <div class="stat">
+        <div class="label">Đang sử dụng</div>
+        <div class="value blue-text">@Model.Occupied</div>
+        <div class="note">@Model.Percent(Model.Occupied)% tổng số chỗ</div>
+    </div>
+    <div class="stat">
+        <div class="label">Đặt chỗ hôm nay</div>
+        <div class="value">@Model.BookingsToday</div>
+        <div class="note">Xem chi tiết ở trang Đặt chỗ</div>
+    </div>
+</div>
+
+<div class="row-2">
+    <div class="card">
+        <div class="card-head">Tình trạng chỗ đỗ</div>
+        <div class="card-body">
+            <div class="occ-bar">
+                @foreach (var (css, text, count) in legend)
+                {
+                    <div class="seg @css" style="width:@Model.Percent(count)%"></div>
+                }
+            </div>
+            <div class="legend-list">
+                @foreach (var (css, text, count) in legend)
+                {
+                    <div class="legend-row">
+                        <span><i class="sw @css"></i>@text</span>
+                        <span><b>@count</b> <span class="muted">@Model.Percent(count)%</span></span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">Hoạt động gần đây</div>
+        <table class="table">
+            <thead>
+                <tr><th style="width:90px">Thời gian</th><th>Nội dung</th><th style="width:130px">Trạng thái</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model.Activities)
+                {
+                    <tr>
+                        <td class="muted">@a.Time</td>
+                        <td>@a.Text</td>
+                        <td>@Ui.Badge(a.Label, a.Tone)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">Thiết bị & cảm biến</div>
+    <table class="table">
+        <thead>
+            <tr><th style="width:140px">Thiết bị</th><th>Mô tả</th><th style="width:180px">Vị trí</th><th style="width:130px">Trạng thái</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Model.Devices)
+            {
+                <tr>
+                    <td><b>@d.Code</b></td>
+                    <td>@d.Description</td>
+                    <td>@d.Location</td>
+                    <td>@Ui.DeviceBadge(d.Status)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

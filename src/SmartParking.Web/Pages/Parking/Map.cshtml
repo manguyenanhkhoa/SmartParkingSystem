@@ -1,0 +1,82 @@
+@page
+@model MapModel
+@{
+    ViewData["Title"] = "Sơ đồ chỗ đỗ";
+    var legend = new[]
+    {
+        ("free", "Trống", SlotStatus.Free),
+        ("occ", "Đang sử dụng", SlotStatus.Occupied),
+        ("res", "Đã đặt", SlotStatus.Reserved),
+        ("mt", "Bảo trì", SlotStatus.Maintenance)
+    };
+}
+
+<div class="card">
+    <div class="card-head">
+        <span>Sơ đồ bãi xe theo thời gian thực</span>
+        <span id="live" class="live">Đang kết nối...</span>
+    </div>
+
+    <div class="chips">
+        @foreach (var (css, text, status) in legend)
+        {
+            <span class="chip"><i class="sw @css"></i>@text · <span id="count-@css">@Model.CountOf(status)</span></span>
+        }
+        <span class="small-text">Bấm vào một chỗ để đặt chỗ</span>
+    </div>
+
+    <div class="card-body">
+        @foreach (var zone in Model.Zones)
+        {
+            <div class="zone">
+                <div class="zone-label">
+                    <b>@zone.Name</b>
+                    <small>@zone.Description</small>
+                </div>
+                <div class="slots">
+                    @foreach (var slot in zone.Slots)
+                    {
+                        <a class="slot @Ui.SlotClass(slot.Status)" data-code="@slot.Code" title="@slot.Code - @Ui.VehicleText(slot.Type)" asp-page="/Bookings/Index" asp-route-slotId="@slot.Id">@slot.Code</a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script>
+        const classes = { Free: 'free', Occupied: 'occ', Reserved: 'res', Maintenance: 'mt' };
+        const live = document.getElementById('live');
+
+        function refreshCounts() {
+            Object.values(classes).forEach(function (cls) {
+                document.getElementById('count-' + cls).textContent = document.querySelectorAll('.slot.' + cls).length;
+            });
+        }
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl('/hubs/parking')
+            .withAutomaticReconnect()
+            .build();
+
+        connection.on('SlotChanged', function (code, status) {
+            const element = document.querySelector('[data-code="' + code + '"]');
+            if (!element) return;
+            element.className = 'slot ' + classes[status] + ' flash-change';
+            setTimeout(function () { element.classList.remove('flash-change'); }, 600);
+            refreshCounts();
+        });
+
+        connection.onreconnecting(function () { live.textContent = 'Mất kết nối, đang thử lại...'; live.classList.remove('on'); });
+        connection.onreconnected(function () { live.textContent = 'Realtime đang hoạt động'; live.classList.add('on'); });
+
+        connection.start().then(function () {
+            live.textContent = 'Realtime đang hoạt động';
+            live.classList.add('on');
+        }).catch(function () {
+            live.textContent = 'Không kết nối được realtime';
+        });
+    </script>
+}

@@ -1,0 +1,79 @@
+@page
+@model BookingsIndexModel
+@{
+    ViewData["Title"] = "Đặt chỗ";
+}
+
+<div class="card">
+    <div class="card-head">Đặt chỗ mới</div>
+    <div class="card-body">
+        @if (!Model.MyVehicles.Any())
+        {
+            <p class="muted">Bạn chưa có xe nào. <a class="link" asp-page="/Bookings/Vehicles">Thêm xe trước khi đặt chỗ</a>.</p>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Create" class="form-row">
+                <div class="fg">
+                    <label>Xe</label>
+                    <select asp-for="VehicleId">
+                        @foreach (var v in Model.MyVehicles)
+                        {
+                            <option value="@v.Id">@v.Plate (@Ui.VehicleText(v.Type))</option>
+                        }
+                    </select>
+                </div>
+                <div class="fg">
+                    <label>Chỗ đỗ còn trống</label>
+                    <select asp-for="SlotId">
+                        @foreach (var s in Model.FreeSlots)
+                        {
+                            <option value="@s.Id">@s.Code · @s.ParkingZone.Name · @Ui.VehicleText(s.Type)</option>
+                        }
+                    </select>
+                </div>
+                <div class="fg"><label>Từ</label><input asp-for="Start" type="datetime-local" /></div>
+                <div class="fg"><label>Đến</label><input asp-for="End" type="datetime-local" /></div>
+                <button class="btn primary">Đặt chỗ</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">@(User.IsStaff() ? "Tất cả đặt chỗ" : "Đặt chỗ của tôi")</div>
+    <table class="table">
+        <thead>
+            <tr><th>Mã</th><th>Khách hàng</th><th>Biển số</th><th>Chỗ</th><th>Thời gian</th><th>Trạng thái</th><th class="right">Thao tác</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.Items)
+            {
+                <tr>
+                    <td class="link">#@r.Id</td>
+                    <td>@r.User.FullName</td>
+                    <td><b>@r.Vehicle.Plate</b></td>
+                    <td>@r.ParkingSlot.Code</td>
+                    <td class="muted">@Ui.DateTimeText(r.StartTime) → @Ui.DateTimeText(r.EndTime)</td>
+                    <td>@Ui.ReservationBadge(r.Status)</td>
+                    <td class="right">
+                        @if (r.Status == ReservationStatus.Pending || r.Status == ReservationStatus.Confirmed)
+                        {
+                            <form method="post" asp-page-handler="Cancel" asp-route-id="@r.Id">
+                                <button class="btn danger small">Hủy</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="muted">—</span>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (!Model.Items.Any())
+            {
+                <tr><td colspan="7" class="empty">Chưa có đặt chỗ nào.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

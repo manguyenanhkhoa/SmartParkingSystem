@@ -1,0 +1,117 @@
+@page
+@model DevicesModel
+@{
+    ViewData["Title"] = "Thiết bị & cảm biến";
+}
+
+<div class="row-2 even">
+    <div class="card">
+        <div class="card-head">Giả lập tín hiệu cảm biến</div>
+        <div class="card-body stack">
+            <form method="post" asp-page-handler="Report" class="form-row">
+                <div class="fg">
+                    <label>Cảm biến</label>
+                    <select asp-for="ReportDeviceCode">
+                        @foreach (var d in Model.Devices.Where(x => x.Type == DeviceType.Sensor))
+                        {
+                            <option value="@d.Code">@d.Code · @d.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="fg">
+                    <label>Chỗ đỗ</label>
+                    <select asp-for="ReportSlotCode">
+                        @foreach (var code in Model.SlotCodes)
+                        {
+                            <option value="@code">@code</option>
+                        }
+                    </select>
+                </div>
+                <div class="fg">
+                    <label>Tín hiệu</label>
+                    <select asp-for="ReportOccupied">
+                        <option value="true">Có xe</option>
+                        <option value="false">Trống</option>
+                    </select>
+                </div>
+                <button class="btn primary">Gửi tín hiệu</button>
+            </form>
+
+            <form method="post" asp-page-handler="Simulate">
+                <button class="btn outline">Chạy thử 1 lượt giả lập ngẫu nhiên</button>
+                <span class="small-text"> Mở trang Sơ đồ chỗ đỗ ở tab khác để xem ô đổi màu realtime.</span>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">Thêm thiết bị</div>
+        <div class="card-body">
+            <form method="post" asp-page-handler="Add" class="form-row">
+                <div class="fg"><label>Mã thiết bị</label><input asp-for="NewDevice.Code" placeholder="S3-04" required /></div>
+                <div class="fg"><label>Tên</label><input asp-for="NewDevice.Name" /></div>
+                <div class="fg">
+                    <label>Loại</label>
+                    <select asp-for="NewDevice.Type">
+                        <option value="Sensor">Cảm biến</option>
+                        <option value="Camera">Camera</option>
+                        <option value="Barrier">Cổng barrier</option>
+                    </select>
+                </div>
+                <div class="fg">
+                    <label>Khu</label>
+                    <select asp-for="NewDevice.ZoneId">
+                        <option value="">Không gắn khu</option>
+                        @foreach (var z in Model.Zones)
+                        {
+                            <option value="@z.Id">@z.Name</option>
+                        }
+                    </select>
+                </div>
+                <button class="btn primary">Thêm</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">Danh sách thiết bị</div>
+    <table class="table">
+        <thead><tr><th>Mã</th><th>Tên</th><th>Loại</th><th>Khu</th><th>Tín hiệu gần nhất</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+            @foreach (var d in Model.Devices)
+            {
+                <tr>
+                    <td><b>@d.Code</b></td>
+                    <td>@d.Name</td>
+                    <td>@Ui.DeviceTypeText(d.Type)</td>
+                    <td>@(d.ParkingZone?.Name ?? "—")</td>
+                    <td class="muted">@(d.LastSeenAt.HasValue ? Ui.DateTimeText(d.LastSeenAt.Value) : "—")</td>
+                    <td>@Ui.DeviceBadge(d.Status)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <div class="card-head">Nhật ký cảm biến (15 bản ghi gần nhất)</div>
+    <table class="table">
+        <thead><tr><th>Thời gian</th><th>Cảm biến</th><th>Chỗ đỗ</th><th>Tín hiệu</th></tr></thead>
+        <tbody>
+            @foreach (var l in Model.Logs)
+            {
+                <tr>
+                    <td class="muted">@Ui.DateTimeText(l.RecordedAt)</td>
+                    <td>@l.Device.Code</td>
+                    <td><b>@l.ParkingSlot.Code</b></td>
+                    <td>@(l.IsOccupied ? "Có xe" : "Trống")</td>
+                </tr>
+            }
+            @if (!Model.Logs.Any())
+            {
+                <tr><td colspan="4" class="empty">Chưa có tín hiệu nào.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

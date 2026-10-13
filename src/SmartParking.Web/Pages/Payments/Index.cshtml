@@ -1,0 +1,64 @@
+@page
+@model PaymentsIndexModel
+@{
+    ViewData["Title"] = "Hóa đơn & thanh toán";
+}
+
+@if (Model.Promotions.Any())
+{
+    <div class="card">
+        <div class="card-head">Mã khuyến mãi đang áp dụng</div>
+        <div class="card-body form-row">
+            @foreach (var p in Model.Promotions)
+            {
+                <span class="chip on"><b>@p.Code</b> · giảm @p.DiscountPercent% · hết hạn @p.ValidTo.ToString("dd/MM/yyyy")</span>
+            }
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="card-head">@(User.IsStaff() ? "Tất cả hóa đơn" : "Hóa đơn của tôi")</div>
+    <table class="table">
+        <thead>
+            <tr><th>Mã</th><th>Khách</th><th>Biển số</th><th class="right">Tạm tính</th><th class="right">Giảm</th><th class="right">Tổng</th><th>Trạng thái</th><th>Thanh toán</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var i in Model.Invoices)
+            {
+                <tr>
+                    <td class="link">#@i.Id</td>
+                    <td>@(i.User?.FullName ?? "Khách vãng lai")</td>
+                    <td><b>@i.ParkingSession.Vehicle.Plate</b></td>
+                    <td class="right">@Ui.Money(i.Subtotal)</td>
+                    <td class="right">@Ui.Money(i.Discount)</td>
+                    <td class="right"><b>@Ui.Money(i.Total)</b></td>
+                    <td>@Ui.InvoiceBadge(i.Status)</td>
+                    <td>
+                        @if (i.Status == InvoiceStatus.Unpaid)
+                        {
+                            <form method="post" asp-page-handler="Pay" asp-route-id="@i.Id" class="inline-form">
+                                <select name="MethodId">
+                                    @foreach (var m in Model.Methods)
+                                    {
+                                        <option value="@m.Id">@m.Name</option>
+                                    }
+                                </select>
+                                <input name="Promo" placeholder="Mã giảm giá" style="width:130px" />
+                                <button class="btn primary small">Thanh toán</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="muted">—</span>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (!Model.Invoices.Any())
+            {
+                <tr><td colspan="8" class="empty">Chưa có hóa đơn nào.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

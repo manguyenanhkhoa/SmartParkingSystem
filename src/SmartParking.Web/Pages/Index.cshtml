@@ -1,0 +1,84 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Tổng quan";
+    var stats = Model.Stats;
+    var legend = new[]
+    {
+        ("occ", "Đang sử dụng", stats.Occupied),
+        ("res", "Đã đặt", stats.Reserved),
+        ("free", "Trống", stats.Free),
+        ("mt", "Bảo trì", stats.Maintenance)
+    };
+}
+
+<div class="stats">
+    <div class="stat"><div class="label">Tổng chỗ đỗ</div><div class="value">@stats.Total</div><div class="note">Tất cả bãi trong hệ thống</div></div>
+    <div class="stat"><div class="label">Còn trống</div><div class="value green-text">@stats.Free</div><div class="note">@Model.Percent(stats.Free)% tổng số chỗ</div></div>
+    <div class="stat"><div class="label">Xe đang gửi</div><div class="value blue-text">@stats.ActiveSessions</div><div class="note">Phiên gửi xe đang mở</div></div>
+    <div class="stat"><div class="label">Doanh thu hôm nay</div><div class="value">@Ui.Money(stats.RevenueToday)</div><div class="note">Các giao dịch đã thanh toán</div></div>
+</div>
+
+<div class="stats">
+    <div class="stat"><div class="label">Đặt chỗ hôm nay</div><div class="value">@stats.ReservationsToday</div></div>
+    <div class="stat"><div class="label">Hóa đơn chưa thu</div><div class="value amber-text">@stats.UnpaidInvoices</div></div>
+    <div class="stat"><div class="label">Yêu cầu hỗ trợ đang mở</div><div class="value">@stats.OpenSupport</div></div>
+    <div class="stat"><div class="label">Chỗ đang bảo trì</div><div class="value">@stats.Maintenance</div></div>
+</div>
+
+<div class="row-2">
+    <div class="card">
+        <div class="card-head">Tình trạng chỗ đỗ</div>
+        <div class="card-body">
+            <div class="occ-bar">
+                @foreach (var (css, text, count) in legend)
+                {
+                    <div class="seg @css" style="width:@Model.Percent(count)%"></div>
+                }
+            </div>
+            @foreach (var (css, text, count) in legend)
+            {
+                <div class="legend-row">
+                    <span><i class="sw @css"></i>@text</span>
+                    <span><b>@count</b> <span class="muted">@Model.Percent(count)%</span></span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">Doanh thu 7 ngày gần nhất</div>
+        <div class="bars">
+            @foreach (var point in stats.Revenue7Days)
+            {
+                <div class="bar-col">
+                    <small>@Ui.Million(point.Amount)</small>
+                    <div class="bar-wrap"><div class="bar" style="height:@Model.BarHeight(point.Amount)%" title="@Ui.Money(point.Amount)"></div></div>
+                    <span class="muted">@point.Label</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">Phiên gửi xe gần đây</div>
+    <table class="table">
+        <thead>
+            <tr><th>Biển số</th><th>Chỗ đỗ</th><th>Giờ vào</th><th>Giờ ra</th><th>Trạng thái</th><th class="right">Phí</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model.RecentSessions)
+            {
+                <tr>
+                    <td><b>@s.Vehicle.Plate</b></td>
+                    <td>@s.ParkingSlot.Code</td>
+                    <td class="muted">@Ui.DateTimeText(s.CheckInTime)</td>
+                    <td class="muted">@(s.CheckOutTime.HasValue ? Ui.DateTimeText(s.CheckOutTime.Value) : "—")</td>
+                    <td>@Ui.SessionBadge(s.Status)</td>
+                    <td class="right">@(s.Status == SessionStatus.Completed ? Ui.Money(s.Fee) : "—")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

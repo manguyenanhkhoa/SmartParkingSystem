@@ -1,0 +1,105 @@
+@page
+@model PricingModel
+@{
+    ViewData["Title"] = "Bảng giá & khuyến mãi";
+}
+
+<div class="card">
+    <div class="card-head">Bảng giá gửi xe</div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="AddRule" class="form-row">
+            <div class="fg">
+                <label>Loại xe</label>
+                <select asp-for="NewRule.Type">
+                    <option value="Car">Ô tô</option>
+                    <option value="Motorbike">Xe máy</option>
+                </select>
+            </div>
+            <div class="fg"><label>Giá mỗi giờ (đ)</label><input asp-for="NewRule.PricePerHour" type="number" min="1000" step="1000" /></div>
+            <div class="fg"><label>Trần mỗi ngày (đ, 0 = không giới hạn)</label><input asp-for="NewRule.MaxPerDay" type="number" min="0" step="1000" /></div>
+            <button class="btn primary">Thêm bảng giá</button>
+        </form>
+    </div>
+    <table class="table">
+        <thead><tr><th>Loại xe</th><th class="right">Giá / giờ</th><th class="right">Trần / ngày</th><th>Trạng thái</th><th class="right">Thao tác</th></tr></thead>
+        <tbody>
+            @foreach (var r in Model.Rules)
+            {
+                <tr>
+                    <td><b>@Ui.VehicleText(r.VehicleType)</b></td>
+                    <td class="right">@Ui.Money(r.PricePerHour)</td>
+                    <td class="right">@(r.MaxPerDay > 0 ? Ui.Money(r.MaxPerDay) : "Không giới hạn")</td>
+                    <td>@(r.IsActive ? Ui.Badge("Đang áp dụng", "green") : Ui.Badge("Đã tắt", "gray"))</td>
+                    <td class="right">
+                        <form method="post" asp-page-handler="ToggleRule" asp-route-id="@r.Id">
+                            <button class="btn outline small">@(r.IsActive ? "Tắt" : "Bật")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <div class="card-head">Khuyến mãi</div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="AddPromo" class="form-row">
+            <div class="fg"><label>Mã</label><input asp-for="NewPromo.Code" required /></div>
+            <div class="fg wide"><label>Mô tả</label><input asp-for="NewPromo.Description" /></div>
+            <div class="fg"><label>Giảm (%)</label><input asp-for="NewPromo.DiscountPercent" type="number" min="1" max="100" /></div>
+            <div class="fg"><label>Từ ngày</label><input asp-for="NewPromo.ValidFrom" type="date" /></div>
+            <div class="fg"><label>Đến ngày</label><input asp-for="NewPromo.ValidTo" type="date" /></div>
+            <button class="btn primary">Thêm khuyến mãi</button>
+        </form>
+    </div>
+    <table class="table">
+        <thead><tr><th>Mã</th><th>Mô tả</th><th>Giảm</th><th>Hiệu lực</th><th>Trạng thái</th><th class="right">Thao tác</th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.Promotions)
+            {
+                <tr>
+                    <td><b>@p.Code</b></td>
+                    <td>@p.Description</td>
+                    <td>@p.DiscountPercent%</td>
+                    <td class="muted">@p.ValidFrom.ToString("dd/MM/yyyy") – @p.ValidTo.ToString("dd/MM/yyyy")</td>
+                    <td>@(p.IsActive ? Ui.Badge("Đang bật", "green") : Ui.Badge("Đã tắt", "gray"))</td>
+                    <td class="right">
+                        <form method="post" asp-page-handler="TogglePromo" asp-route-id="@p.Id">
+                            <button class="btn outline small">@(p.IsActive ? "Tắt" : "Bật")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <div class="card-head">Phương thức thanh toán</div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="AddMethod" class="form-row">
+            <div class="fg"><label>Mã (WALLET, CASH, MOMO...)</label><input asp-for="NewMethod.Code" required /></div>
+            <div class="fg"><label>Tên hiển thị</label><input asp-for="NewMethod.Name" required /></div>
+            <button class="btn primary">Thêm phương thức</button>
+        </form>
+    </div>
+    <table class="table">
+        <thead><tr><th>Mã</th><th>Tên</th><th>Trạng thái</th><th class="right">Thao tác</th></tr></thead>
+        <tbody>
+            @foreach (var m in Model.Methods)
+            {
+                <tr>
+                    <td><b>@m.Code</b></td>
+                    <td>@m.Name</td>
+                    <td>@(m.IsActive ? Ui.Badge("Đang bật", "green") : Ui.Badge("Đã tắt", "gray"))</td>
+                    <td class="right">
+                        <form method="post" asp-page-handler="ToggleMethod" asp-route-id="@m.Id">
+                            <button class="btn outline small">@(m.IsActive ? "Tắt" : "Bật")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

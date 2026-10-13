@@ -1,0 +1,49 @@
+@page
+@model NotificationsModel
+@{
+    ViewData["Title"] = "Thông báo";
+}
+
+<div class="card">
+    <div class="card-head">
+        <span>Thông báo của tôi</span>
+        <form method="post" asp-page-handler="ReadAll"><button class="btn outline small">Đánh dấu tất cả đã đọc</button></form>
+    </div>
+    @foreach (var n in Model.Items)
+    {
+        <div class="list-item @(n.IsRead ? "" : "unread")">
+            <div class="notif">
+                <span class="dot @(n.IsRead ? "read" : "")"></span>
+                <div><b>@n.Title</b><small>@n.Message</small></div>
+            </div>
+            <span class="muted">@Ui.DateTimeText(n.CreatedAt)</span>
+        </div>
+    }
+    @if (!Model.Items.Any())
+    {
+        <div class="card-body muted">Bạn chưa có thông báo nào.</div>
+    }
+</div>
+
+@if (User.IsStaff())
+{
+    <div class="card">
+        <div class="card-head">Gửi thông báo cho người dùng</div>
+        <div class="card-body">
+            <form method="post" asp-page-handler="Send" class="form-row">
+                <div class="fg">
+                    <label>Người nhận</label>
+                    <select asp-for="SendUserId">
+                        @foreach (var u in Model.Users)
+                        {
+                            <option value="@u.Id">@u.FullName (@u.Email)</option>
+                        }
+                    </select>
+                </div>
+                <div class="fg"><label>Tiêu đề</label><input asp-for="SendTitle" /></div>
+                <div class="fg wide"><label>Nội dung</label><input asp-for="SendMessage" /></div>
+                <button class="btn primary">Gửi</button>
+            </form>
+        </div>
+    </div>
+}

@@ -1,0 +1,27 @@
+@page
+@model LoginModel
+@{
+    Layout = "_LoginLayout";
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<div class="login-card">
+    <div class="brand"><span class="mark">P</span>SmartParking</div>
+    <h1>Đăng nhập</h1>
+    <p class="muted">Hệ thống quản lý bãi đỗ xe thông minh</p>
+
+    @if (!string.IsNullOrEmpty(Model.Error))
+    {
+        <div class="alert">@Model.Error</div>
+    }
+
+    <form method="post">
+        <label>Email</label>
+        <input asp-for="Email" type="email" autocomplete="username" />
+        <label>Mật khẩu</label>
+        <input asp-for="Password" type="password" autocomplete="current-password" />
+        <button class="btn primary full">Đăng nhập</button>
+    </form>
+
+    <p class="hint">Tài khoản thử: minhanh@@example.com / 123456</p>
+</div>

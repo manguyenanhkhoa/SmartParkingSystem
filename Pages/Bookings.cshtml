@@ -1,0 +1,65 @@
+@page
+@model BookingsModel
+@{
+    ViewData["Title"] = "Đặt chỗ";
+}
+
+<div class="stats">
+    <div class="stat"><div class="label">Tổng đặt chỗ</div><div class="value">@Model.Total</div></div>
+    <div class="stat"><div class="label">Chờ xử lý</div><div class="value amber-text">@Model.CountOf(BookingStatus.Pending)</div></div>
+    <div class="stat"><div class="label">Đang gửi</div><div class="value green-text">@Model.CountOf(BookingStatus.Parked)</div></div>
+    <div class="stat"><div class="label">Đã check-out</div><div class="value">@Model.CountOf(BookingStatus.CheckedOut)</div></div>
+</div>
+
+<div class="toolbar">
+    <div class="chips-inline">
+        @foreach (var tab in BookingsModel.Tabs)
+        {
+            <a class="chip @((Model.Tab ?? "") == tab.Key ? "on" : "")" asp-page="/Bookings" asp-route-tab="@(string.IsNullOrEmpty(tab.Key) ? null : tab.Key)" asp-route-q="@Model.Q">@tab.Text</a>
+        }
+    </div>
+    <form method="get">
+        <input type="hidden" name="tab" value="@Model.Tab" />
+        <input class="search" name="q" value="@Model.Q" placeholder="Tìm mã đặt, biển số, khách hàng..." />
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-head">Danh sách đặt chỗ</div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Mã đặt</th><th>Phương tiện</th><th>Khách hàng</th><th>Vị trí</th><th>Thời gian</th><th>Trạng thái</th><th class="right">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in Model.Items)
+            {
+                <tr>
+                    <td class="link">@b.Id</td>
+                    <td><b>@b.Plate</b></td>
+                    <td>@b.Customer</td>
+                    <td>@b.SlotCode</td>
+                    <td class="muted">@Ui.DateTimeText(b.Time)</td>
+                    <td>@Ui.BookingBadge(b.Status)</td>
+                    <td class="right">
+                        @if (b.Status == BookingStatus.Pending)
+                        {
+                            <form method="post" asp-page-handler="Confirm" asp-route-id="@b.Id" asp-route-tab="@Model.Tab" asp-route-q="@Model.Q">
+                                <button class="btn primary small">Xác nhận</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="muted">—</span>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (!Model.Items.Any())
+            {
+                <tr><td colspan="7" class="empty">Không có đặt chỗ nào phù hợp.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,41 @@
+@page
+@model UsersModel
+@{
+    ViewData["Title"] = "Người dùng & phân quyền";
+}
+
+<div class="card">
+    <div class="card-head">Danh sách người dùng</div>
+    <table class="table">
+        <thead><tr><th>Họ tên</th><th>Email</th><th>Điện thoại</th><th>Vai trò</th><th>Trạng thái</th><th class="right">Thao tác</th></tr></thead>
+        <tbody>
+            @foreach (var u in Model.Items)
+            {
+                var currentRole = u.UserRoles.Select(ur => ur.Role.Name).FirstOrDefault();
+                <tr>
+                    <td><span class="avatar small-avatar">@Ui.Initial(u.FullName)</span><b>@u.FullName</b></td>
+                    <td class="muted">@u.Email</td>
+                    <td>@u.Phone</td>
+                    <td>
+                        <form method="post" asp-page-handler="SetRole" asp-route-id="@u.Id" class="inline-form">
+                            <select name="role">
+                                @foreach (var r in UsersModel.RoleList)
+                                {
+                                    <option value="@r" selected="@(r == currentRole)">@r</option>
+                                }
+                            </select>
+                            <button class="btn outline small">Lưu</button>
+                        </form>
+                    </td>
+                    <td>@(u.IsActive ? Ui.Badge("Hoạt động", "green") : Ui.Badge("Đã khóa", "red"))</td>
+                    <td class="right">
+                        <form method="post" asp-page-handler="ToggleActive" asp-route-id="@u.Id">
+                            <input type="hidden" name="active" value="@((!u.IsActive).ToString().ToLower())" />
+                            <button class="btn @(u.IsActive ? "danger" : "primary") small">@(u.IsActive ? "Khóa" : "Mở khóa")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

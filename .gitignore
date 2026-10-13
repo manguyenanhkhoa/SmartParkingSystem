@@ -1,9 +1,7 @@
-.vs/
 bin/
 obj/
+.vs/
+.idea/
 *.user
 *.suo
-*.userosscache
-*.sln.docstates
-appsettings.Development.json
-.env
+launchSettings.local.json

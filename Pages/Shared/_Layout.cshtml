@@ -1,0 +1,55 @@
+@{
+    var current = ViewContext.RouteData.Values["page"]?.ToString();
+    var nav = new[]
+    {
+        ("/Index", "Tổng quan"),
+        ("/Slots", "Sơ đồ chỗ đỗ"),
+        ("/Bookings", "Đặt chỗ"),
+        ("/Payments", "Thanh toán"),
+        ("/Users", "Thiết bị & người dùng")
+    };
+    var userName = User.Identity?.Name;
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - SmartParking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="brand"><span class="mark">P</span>SmartParking</div>
+        <nav>
+            @foreach (var (path, text) in nav)
+            {
+                <a class="nav-item @(current == path ? "active" : "")" asp-page="@path">@text</a>
+            }
+        </nav>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <h1>@ViewData["Title"]</h1>
+            <div class="user">
+                <div class="avatar">@Ui.Initial(userName)</div>
+                <div>
+                    <div class="user-name">@userName</div>
+                    <small>@role</small>
+                </div>
+                <form method="post" asp-page="/Logout">
+                    <button class="btn outline small">Đăng xuất</button>
+                </form>
+            </div>
+        </header>
+
+        <main class="content">
+            @RenderBody()
+        </main>
+    </div>
+</body>
+</html>

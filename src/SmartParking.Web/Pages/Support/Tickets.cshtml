@@ -1,0 +1,53 @@
+@page
+@model SupportTicketsModel
+@{
+    ViewData["Title"] = "Yêu cầu hỗ trợ";
+}
+
+<div class="card">
+    <div class="card-head">Gửi yêu cầu mới</div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="Create" class="form-row">
+            <div class="fg"><label>Tiêu đề</label><input asp-for="TicketSubject" required /></div>
+            <div class="fg wide"><label>Nội dung</label><input asp-for="TicketMessage" required /></div>
+            <button class="btn primary">Gửi yêu cầu</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">@(User.IsStaff() ? "Tất cả yêu cầu hỗ trợ" : "Yêu cầu của tôi")</div>
+    @foreach (var t in Model.Items)
+    {
+        <div class="list-item">
+            <div style="flex:1">
+                <b>@t.Subject</b> @Ui.SupportBadge(t.Status)
+                <small>@t.User.FullName · @Ui.DateTimeText(t.CreatedAt)</small>
+                <div>@t.Message</div>
+                @if (!string.IsNullOrEmpty(t.Reply))
+                {
+                    <div class="reply"><b>Phản hồi:</b> @t.Reply</div>
+                }
+                @if (t.Status != SupportStatus.Closed)
+                {
+                    <div class="inline-form" style="margin-top:8px">
+                        @if (User.IsStaff())
+                        {
+                            <form method="post" asp-page-handler="Reply" asp-route-id="@t.Id" class="inline-form">
+                                <input name="ReplyText" placeholder="Nhập phản hồi..." style="width:320px" />
+                                <button class="btn primary small">Phản hồi</button>
+                            </form>
+                        }
+                        <form method="post" asp-page-handler="Close" asp-route-id="@t.Id">
+                            <button class="btn outline small">Đóng yêu cầu</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (!Model.Items.Any())
+    {
+        <div class="card-body muted">Chưa có yêu cầu hỗ trợ nào.</div>
+    }
+</div>

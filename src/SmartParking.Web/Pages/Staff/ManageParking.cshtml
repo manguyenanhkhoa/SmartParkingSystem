@@ -1,0 +1,95 @@
+@page
+@model ManageParkingModel
+@{
+    ViewData["Title"] = "Quản lý bãi & chỗ đỗ";
+}
+
+<div class="card">
+    <div class="card-head">Thêm bãi xe / khu / chỗ đỗ</div>
+    <div class="card-body stack">
+        <form method="post" asp-page-handler="AddLot" class="form-row">
+            <div class="fg"><label>Tên bãi</label><input asp-for="NewLot.Name" required /></div>
+            <div class="fg wide"><label>Địa chỉ</label><input asp-for="NewLot.Address" /></div>
+            <button class="btn primary">Thêm bãi</button>
+        </form>
+
+        <form method="post" asp-page-handler="AddZone" class="form-row">
+            <div class="fg">
+                <label>Thuộc bãi</label>
+                <select asp-for="NewZone.LotId">
+                    @foreach (var l in Model.Lots)
+                    {
+                        <option value="@l.Id">@l.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="fg"><label>Tên khu</label><input asp-for="NewZone.Name" required /></div>
+            <div class="fg wide"><label>Mô tả</label><input asp-for="NewZone.Description" /></div>
+            <button class="btn primary">Thêm khu</button>
+        </form>
+
+        <form method="post" asp-page-handler="AddSlot" class="form-row">
+            <div class="fg">
+                <label>Thuộc khu</label>
+                <select asp-for="NewSlot.ZoneId">
+                    @foreach (var z in Model.Zones)
+                    {
+                        <option value="@z.Id">@z.ParkingLot.Name · @z.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="fg"><label>Mã chỗ đỗ</label><input asp-for="NewSlot.Code" placeholder="D01" required /></div>
+            <div class="fg">
+                <label>Loại xe</label>
+                <select asp-for="NewSlot.Type">
+                    <option value="Car">Ô tô</option>
+                    <option value="Motorbike">Xe máy</option>
+                </select>
+            </div>
+            <button class="btn primary">Thêm chỗ</button>
+        </form>
+    </div>
+</div>
+
+@foreach (var zone in Model.Zones)
+{
+    <div class="card">
+        <div class="card-head">
+            <span>@zone.ParkingLot.Name · @zone.Name</span>
+            <span class="small-text">@zone.Slots.Count chỗ · @zone.Description</span>
+        </div>
+        <table class="table">
+            <thead><tr><th>Mã chỗ</th><th>Loại xe</th><th>Trạng thái</th><th class="right">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var s in zone.Slots)
+                {
+                    <tr>
+                        <td><b>@s.Code</b></td>
+                        <td>@Ui.VehicleText(s.Type)</td>
+                        <td>@Ui.SlotBadge(s.Status)</td>
+                        <td class="right">
+                            @if (s.Status == SlotStatus.Maintenance)
+                            {
+                                <form method="post" asp-page-handler="SetStatus" asp-route-id="@s.Id">
+                                    <input type="hidden" name="status" value="Free" />
+                                    <button class="btn outline small">Mở lại</button>
+                                </form>
+                            }
+                            else if (s.Status == SlotStatus.Occupied)
+                            {
+                                <span class="muted">Đang có xe</span>
+                            }
+                            else
+                            {
+                                <form method="post" asp-page-handler="SetStatus" asp-route-id="@s.Id">
+                                    <input type="hidden" name="status" value="Maintenance" />
+                                    <button class="btn danger small">Bảo trì</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

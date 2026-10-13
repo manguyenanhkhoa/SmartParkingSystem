@@ -1,0 +1,12 @@
+@page
+@model AccessDeniedModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Không có quyền";
+}
+
+<div class="auth-card">
+    <h1>Không có quyền truy cập</h1>
+    <p class="muted">Tài khoản của bạn không được phép xem trang này.</p>
+    <p class="auth-link"><a asp-page="/Index">Về trang chủ</a></p>
+</div>

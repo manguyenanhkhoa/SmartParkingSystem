@@ -1,0 +1,80 @@
+@page
+@model EmployeesModel
+@{
+    ViewData["Title"] = "Nhân viên & ca làm";
+}
+
+<div class="card">
+    <div class="card-head">Nhân viên</div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="AddEmployee" class="form-row">
+            <div class="fg"><label>Họ tên</label><input asp-for="NewEmployee.FullName" required /></div>
+            <div class="fg"><label>Chức vụ</label><input asp-for="NewEmployee.Position" /></div>
+            <div class="fg"><label>Điện thoại</label><input asp-for="NewEmployee.Phone" /></div>
+            <button class="btn primary">Thêm nhân viên</button>
+        </form>
+    </div>
+    <table class="table">
+        <thead><tr><th>Họ tên</th><th>Chức vụ</th><th>Điện thoại</th><th>Trạng thái</th><th class="right">Thao tác</th></tr></thead>
+        <tbody>
+            @foreach (var e in Model.Employees)
+            {
+                <tr>
+                    <td><b>@e.FullName</b></td>
+                    <td>@e.Position</td>
+                    <td>@e.Phone</td>
+                    <td>@(e.IsActive ? Ui.Badge("Đang làm việc", "green") : Ui.Badge("Đã nghỉ", "gray"))</td>
+                    <td class="right">
+                        <form method="post" asp-page-handler="ToggleEmployee" asp-route-id="@e.Id">
+                            <button class="btn outline small">@(e.IsActive ? "Cho nghỉ" : "Kích hoạt lại")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <div class="card-head">Ca làm việc</div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="AddShift" class="form-row">
+            <div class="fg">
+                <label>Nhân viên</label>
+                <select asp-for="NewShift.EmployeeId">
+                    @foreach (var e in Model.Employees.Where(x => x.IsActive))
+                    {
+                        <option value="@e.Id">@e.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="fg"><label>Bắt đầu</label><input asp-for="NewShift.StartTime" type="datetime-local" /></div>
+            <div class="fg"><label>Kết thúc</label><input asp-for="NewShift.EndTime" type="datetime-local" /></div>
+            <div class="fg wide"><label>Ghi chú</label><input asp-for="NewShift.Note" /></div>
+            <button class="btn primary">Thêm ca</button>
+        </form>
+    </div>
+    <table class="table">
+        <thead><tr><th>Nhân viên</th><th>Bãi</th><th>Thời gian</th><th>Ghi chú</th><th class="right">Thao tác</th></tr></thead>
+        <tbody>
+            @foreach (var s in Model.Shifts)
+            {
+                <tr>
+                    <td><b>@s.Employee.FullName</b></td>
+                    <td>@(s.ParkingLot?.Name ?? "—")</td>
+                    <td class="muted">@Ui.DateTimeText(s.StartTime) → @Ui.DateTimeText(s.EndTime)</td>
+                    <td>@s.Note</td>
+                    <td class="right">
+                        <form method="post" asp-page-handler="DeleteShift" asp-route-id="@s.Id">
+                            <button class="btn danger small">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Shifts.Any())
+            {
+                <tr><td colspan="5" class="empty">Chưa có ca làm nào.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

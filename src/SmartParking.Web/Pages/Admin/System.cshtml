@@ -1,0 +1,45 @@
+@page
+@model SystemModel
+@{
+    ViewData["Title"] = "Hệ thống & nhật ký";
+}
+
+<div class="card">
+    <div class="card-head">Cấu hình hệ thống</div>
+    <table class="table">
+        <thead><tr><th>Khóa</th><th>Mô tả</th><th>Giá trị</th></tr></thead>
+        <tbody>
+            @foreach (var s in Model.Settings)
+            {
+                <tr>
+                    <td><b>@s.Key</b></td>
+                    <td class="muted">@s.Description</td>
+                    <td>
+                        <form method="post" asp-page-handler="Save" asp-route-id="@s.Id" class="inline-form">
+                            <input name="value" value="@s.Value" />
+                            <button class="btn outline small">Lưu</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <div class="card-head">Nhật ký hoạt động (40 bản ghi gần nhất)</div>
+    <table class="table">
+        <thead><tr><th>Thời gian</th><th>Người dùng</th><th>Hành động</th><th>Chi tiết</th></tr></thead>
+        <tbody>
+            @foreach (var l in Model.Logs)
+            {
+                <tr>
+                    <td class="muted">@Ui.DateTimeText(l.CreatedAt)</td>
+                    <td>@(l.User?.FullName ?? "—")</td>
+                    <td><b>@l.Action</b></td>
+                    <td class="muted">@l.Detail</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

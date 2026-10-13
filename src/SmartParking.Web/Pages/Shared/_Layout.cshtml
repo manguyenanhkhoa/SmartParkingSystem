@@ -1,0 +1,92 @@
+@inject NotificationService Notifications
+@{
+    var current = ViewContext.RouteData.Values["page"]?.ToString();
+    var isStaff = User.IsStaff();
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+    var userId = User.GetUserId() ?? 0;
+    var unread = userId > 0 ? await Notifications.UnreadCountAsync(userId) : 0;
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+
+    var nav = new List<(string Group, string Path, string Text, bool Show)>
+    {
+        ("Chung", "/Index", "Tổng quan", true),
+        ("Chung", "/Parking/Map", "Sơ đồ chỗ đỗ", true),
+        ("Chung", "/Bookings/Index", "Đặt chỗ", true),
+        ("Chung", "/Bookings/Vehicles", "Xe của tôi", true),
+        ("Tài chính", "/Payments/Index", "Hóa đơn & thanh toán", true),
+        ("Tài chính", "/Payments/Wallet", "Ví của tôi", true),
+        ("Hỗ trợ", "/Support/Notifications", "Thông báo", true),
+        ("Hỗ trợ", "/Support/Reviews", "Đánh giá", true),
+        ("Hỗ trợ", "/Support/Tickets", "Yêu cầu hỗ trợ", true),
+        ("Vận hành", "/Staff/Sessions", "Check-in / Check-out", isStaff),
+        ("Vận hành", "/Staff/ManageParking", "Quản lý bãi & chỗ đỗ", isStaff),
+        ("Vận hành", "/Staff/Devices", "Thiết bị & cảm biến", isStaff),
+        ("Quản trị", "/Admin/Users", "Người dùng & phân quyền", isAdmin),
+        ("Quản trị", "/Admin/Pricing", "Bảng giá & khuyến mãi", isAdmin),
+        ("Quản trị", "/Admin/Employees", "Nhân viên & ca làm", isAdmin),
+        ("Quản trị", "/Admin/System", "Hệ thống & nhật ký", isAdmin)
+    };
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - SmartParking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="brand"><span class="mark">P</span>SmartParking</div>
+        <nav>
+            @foreach (var group in nav.Where(n => n.Show).GroupBy(n => n.Group))
+            {
+                <div class="nav-group">@group.Key</div>
+                @foreach (var item in group)
+                {
+                    <a class="nav-item @(current == item.Path ? "active" : "")" asp-page="@item.Path">
+                        <span>@item.Text</span>
+                        @if (item.Path == "/Support/Notifications" && unread > 0)
+                        {
+                            <span class="count">@unread</span>
+                        }
+                    </a>
+                }
+            }
+        </nav>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <h1>@ViewData["Title"]</h1>
+            <div class="user">
+                <a class="user-link" asp-page="/Account/Profile">
+                    <span class="avatar">@Ui.Initial(User.Identity?.Name)</span>
+                    <span>
+                        <span class="user-name">@User.Identity?.Name</span>
+                        <small>@role</small>
+                    </span>
+                </a>
+                <form method="post" asp-page="/Account/Logout">
+                    <button class="btn outline small">Đăng xuất</button>
+                </form>
+            </div>
+        </header>
+
+        <main class="content">
+            @if (TempData["Message"] is string flashOk)
+            {
+                <div class="flash ok">@flashOk</div>
+            }
+            @if (TempData["Error"] is string flashError)
+            {
+                <div class="flash err">@flashError</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

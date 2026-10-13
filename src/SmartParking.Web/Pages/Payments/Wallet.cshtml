@@ -1,0 +1,48 @@
+@page
+@model WalletModel
+@{
+    ViewData["Title"] = "Ví của tôi";
+}
+
+<div class="row-2 even">
+    <div class="card">
+        <div class="card-head">Số dư ví</div>
+        <div class="card-body">
+            <div class="big-number green-text">@Ui.Money(Model.MyWallet.Balance)</div>
+            <p class="muted">Dùng ví để thanh toán hóa đơn nhanh bằng phương thức "Ví SmartParking".</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">Nạp tiền</div>
+        <div class="card-body">
+            <form method="post" asp-page-handler="TopUp" class="form-row">
+                <div class="fg"><label>Số tiền (VNĐ)</label><input asp-for="Amount" type="number" step="10000" min="10000" /></div>
+                <button class="btn primary">Nạp tiền</button>
+            </form>
+            <p class="small-text">Đây là bản giả lập: nạp tiền được cộng ngay vào ví, chưa kết nối cổng thanh toán thật.</p>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">Lịch sử giao dịch ví</div>
+    <table class="table">
+        <thead><tr><th>Thời gian</th><th>Loại</th><th>Nội dung</th><th class="right">Số tiền</th></tr></thead>
+        <tbody>
+            @foreach (var t in Model.Transactions)
+            {
+                <tr>
+                    <td class="muted">@Ui.DateTimeText(t.CreatedAt)</td>
+                    <td>@Ui.WalletTypeText(t.Type)</td>
+                    <td>@t.Note</td>
+                    <td class="right"><b class="@(t.Type == WalletTransactionType.Payment ? "red-text" : "green-text")">@(t.Type == WalletTransactionType.Payment ? "-" : "+")@Ui.Money(t.Amount)</b></td>
+                </tr>
+            }
+            @if (!Model.Transactions.Any())
+            {
+                <tr><td colspan="4" class="empty">Chưa có giao dịch nào.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

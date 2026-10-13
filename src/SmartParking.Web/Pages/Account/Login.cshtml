@@ -1,0 +1,33 @@
+@page
+@model LoginModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<div class="auth-card">
+    <div class="brand"><span class="mark">P</span>SmartParking</div>
+    <h1>Đăng nhập</h1>
+    <p class="muted">Hệ thống quản lý bãi đỗ xe thông minh</p>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert">@Model.ErrorMessage</div>
+    }
+
+    <form method="post">
+        <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+        <div class="fg"><label>Email</label><input asp-for="Email" type="email" required /></div>
+        <div class="fg"><label>Mật khẩu</label><input asp-for="Password" type="password" required /></div>
+        <button class="btn primary full">Đăng nhập</button>
+    </form>
+
+    <p class="auth-link">Chưa có tài khoản? <a asp-page="/Account/Register">Đăng ký</a></p>
+
+    <div class="demo">
+        <b>Tài khoản thử</b><br />
+        Admin: admin@@smartparking.vn / Admin@123<br />
+        Nhân viên: staff@@smartparking.vn / Staff@123<br />
+        Khách hàng: customer@@smartparking.vn / Customer@123
+    </div>
+</div>

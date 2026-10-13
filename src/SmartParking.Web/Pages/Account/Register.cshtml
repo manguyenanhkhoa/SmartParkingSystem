@@ -1,0 +1,28 @@
+@page
+@model RegisterModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Đăng ký";
+}
+
+<div class="auth-card">
+    <div class="brand"><span class="mark">P</span>SmartParking</div>
+    <h1>Tạo tài khoản</h1>
+    <p class="muted">Đăng ký để đặt chỗ và quản lý xe của bạn</p>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert">@Model.ErrorMessage</div>
+    }
+
+    <form method="post">
+        <div class="fg"><label>Họ tên</label><input asp-for="FullName" required /></div>
+        <div class="fg"><label>Email</label><input asp-for="Email" type="email" required /></div>
+        <div class="fg"><label>Số điện thoại</label><input asp-for="Phone" /></div>
+        <div class="fg"><label>Mật khẩu</label><input asp-for="Password" type="password" required /></div>
+        <div class="fg"><label>Nhập lại mật khẩu</label><input asp-for="ConfirmPassword" type="password" required /></div>
+        <button class="btn primary full">Đăng ký</button>
+    </form>
+
+    <p class="auth-link">Đã có tài khoản? <a asp-page="/Account/Login">Đăng nhập</a></p>
+</div>

@@ -1,0 +1,65 @@
+@page
+@model UsersModel
+@{
+    ViewData["Title"] = "Thiết bị & người dùng";
+}
+
+<div class="row-2 even">
+    <div class="card">
+        <div class="card-head">Thiết bị & cảm biến <span class="muted small-text">@Model.OnlineCount / @Model.Devices.Count trực tuyến</span></div>
+        @foreach (var d in Model.Devices)
+        {
+            <div class="list-item">
+                <div><b>@d.Code</b><small>@d.Description · @d.Location</small></div>
+                @Ui.DeviceBadge(d.Status)
+            </div>
+        }
+    </div>
+
+    <div class="card">
+        <div class="card-head">Thông báo & hỗ trợ</div>
+        @foreach (var n in Model.Notifications)
+        {
+            <div class="list-item">
+                <div class="notif">
+                    <span class="dot @n.Tone"></span>
+                    <div><b>@n.Title</b><small>@n.Detail</small></div>
+                </div>
+                <span class="muted">@n.Time</span>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">Người dùng & phân quyền</div>
+    <table class="table">
+        <thead>
+            <tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Module phụ trách</th><th>Trạng thái</th><th class="right">Thao tác</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Model.Users)
+            {
+                <tr>
+                    <td><span class="avatar small-avatar">@Ui.Initial(u.Name)</span> <b>@u.Name</b></td>
+                    <td class="muted">@u.Email</td>
+                    <td>@u.Role</td>
+                    <td>@u.Modules</td>
+                    <td>@Ui.UserBadge(u.Active)</td>
+                    <td class="right">
+                        @if (!u.Active)
+                        {
+                            <form method="post" asp-page-handler="Activate" asp-route-email="@u.Email">
+                                <button class="btn primary small">Kích hoạt</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="muted">—</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

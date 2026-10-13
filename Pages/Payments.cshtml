@@ -1,0 +1,61 @@
+@page
+@model PaymentsModel
+@{
+    ViewData["Title"] = "Thanh toán";
+}
+
+<div class="stats">
+    <div class="stat"><div class="label">Doanh thu hôm nay</div><div class="value green-text">@Ui.Money(Model.TodayRevenue)</div></div>
+    <div class="stat"><div class="label">Giao dịch</div><div class="value blue-text">@Model.TransactionCount</div><div class="note">trong hôm nay</div></div>
+    <div class="stat"><div class="label">Chưa thanh toán</div><div class="value amber-text">@Model.UnpaidCount</div><div class="note">cần xử lý</div></div>
+    <div class="stat"><div class="label">Hoàn tiền</div><div class="value">@Model.RefundCount</div><div class="note">trong tháng</div></div>
+</div>
+
+<div class="row-3">
+    <div class="card">
+        <div class="card-head">Doanh thu 7 ngày gần nhất</div>
+        <div class="bars">
+            @foreach (var r in Model.Revenue)
+            {
+                <div class="bar-col">
+                    <small>@Ui.Million(r.Amount)</small>
+                    <div class="bar-wrap"><div class="bar" style="height:@Model.BarHeight(r.Amount)%" title="@Ui.Money(r.Amount)"></div></div>
+                    <span class="muted">@r.Label</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">Quy tắc giá & phương thức</div>
+        @foreach (var rule in Model.Rules)
+        {
+            <div class="list-item">
+                <div><b>@rule.Name</b><small>@rule.Detail</small></div>
+                @Ui.Badge(rule.Tag, rule.Tone)
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">Giao dịch gần đây</div>
+    <table class="table">
+        <thead>
+            <tr><th>Mã giao dịch</th><th>Mã đặt chỗ</th><th>Phương thức</th><th>Thời gian</th><th class="right">Số tiền</th><th>Trạng thái</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.Recent)
+            {
+                <tr>
+                    <td class="link">@p.Id</td>
+                    <td>@p.BookingId</td>
+                    <td>@p.Method</td>
+                    <td class="muted">@Ui.DateTimeText(p.Time)</td>
+                    <td class="right"><b>@Ui.Money(p.Amount)</b></td>
+                    <td>@Ui.PaymentBadge(p.Status)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

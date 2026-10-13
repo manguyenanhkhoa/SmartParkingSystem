@@ -1,0 +1,53 @@
+@page
+@model ReviewsModel
+@{
+    ViewData["Title"] = "Đánh giá";
+}
+
+<div class="row-2 even">
+    <div class="card">
+        <div class="card-head">Điểm trung bình</div>
+        <div class="card-body">
+            <div class="big-number">@Model.Average.ToString("0.0")<span class="muted"> / 5</span></div>
+            <p class="muted">@Model.Items.Count lượt đánh giá</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">Gửi đánh giá của bạn</div>
+        <div class="card-body">
+            <form method="post" class="stack">
+                <div class="fg">
+                    <label>Số sao</label>
+                    <select asp-for="Rating">
+                        <option value="5">5 sao - Rất tốt</option>
+                        <option value="4">4 sao - Tốt</option>
+                        <option value="3">3 sao - Bình thường</option>
+                        <option value="2">2 sao - Chưa tốt</option>
+                        <option value="1">1 sao - Tệ</option>
+                    </select>
+                </div>
+                <div class="fg"><label>Nhận xét</label><textarea asp-for="Comment" rows="3"></textarea></div>
+                <div><button class="btn primary">Gửi đánh giá</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">Tất cả đánh giá</div>
+    @foreach (var r in Model.Items)
+    {
+        <div class="list-item">
+            <div>
+                <b>@r.User.FullName</b> <span class="stars">@(new string('★', r.Rating))@(new string('☆', 5 - r.Rating))</span>
+                <small>@r.Comment</small>
+            </div>
+            <span class="muted">@Ui.DateTimeText(r.CreatedAt)</span>
+        </div>
+    }
+    @if (!Model.Items.Any())
+    {
+        <div class="card-body muted">Chưa có đánh giá nào.</div>
+    }
+</div>

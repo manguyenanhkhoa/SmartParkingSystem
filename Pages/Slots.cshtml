@@ -1,0 +1,79 @@
+@page
+@model SlotsModel
+@{
+    ViewData["Title"] = "Sơ đồ chỗ đỗ";
+    var filters = new[]
+    {
+        ("free", "Trống", SlotStatus.Free),
+        ("occ", "Đang sử dụng", SlotStatus.Occupied),
+        ("res", "Đã đặt", SlotStatus.Reserved),
+        ("mt", "Bảo trì", SlotStatus.Maintenance)
+    };
+}
+
+<div class="two-col">
+    <div class="card">
+        <div class="card-head">Bãi xe trung tâm · Tầng 1</div>
+
+        <div class="chips">
+            <a class="chip @(string.IsNullOrEmpty(Model.Status) ? "on" : "")" asp-page="/Slots" asp-route-id="@Model.Selected.Code">Tất cả · @Model.Slots.Count</a>
+            @foreach (var (key, text, st) in filters)
+            {
+                <a class="chip @(Model.Status == key ? "on" : "")" asp-page="/Slots" asp-route-id="@Model.Selected.Code" asp-route-status="@key"><i class="sw @key"></i>@text · @Model.CountOf(st)</a>
+            }
+        </div>
+
+        <div class="card-body">
+            @foreach (var zone in Model.Slots.GroupBy(s => s.Zone))
+            {
+                <div class="zone">
+                    <div class="zone-label">
+                        <b>Khu @zone.Key</b>
+                        <small>@Ui.ZoneName(zone.Key)</small>
+                    </div>
+                    <div class="slots">
+                        @foreach (var s in zone)
+                        {
+                            <a class="slot @Ui.SlotClass(s.Status) @(s.Code == Model.Selected.Code ? "selected" : "") @(Model.IsDimmed(s) ? "dim" : "")" asp-page="/Slots" asp-route-id="@s.Code" asp-route-status="@Model.Status">@s.Code</a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">Chi tiết vị trí</div>
+        <div class="card-body">
+            <div class="detail-title">
+                <span class="detail-code">@Model.Selected.Code</span>
+                @Ui.SlotBadge(Model.Selected.Status)
+            </div>
+
+            @if (Model.Selected.Plate != null)
+            {
+                <div class="field"><small>Biển số xe</small><b>@Model.Selected.Plate</b></div>
+            }
+
+            <div class="field"><small>Khu vực</small><b>Khu @Model.Selected.Zone · Tầng 1</b></div>
+
+            @if (Model.Selected.EntryTime != null)
+            {
+                <div class="field"><small>Giờ vào</small><b>@Ui.FullDateTime(Model.Selected.EntryTime.Value)</b></div>
+            }
+
+            <div class="field"><small>Cảm biến</small><b>@Model.Selected.Sensor</b> @Ui.Badge("Online", "green")</div>
+
+            @if (Model.Selected.Status == SlotStatus.Occupied)
+            {
+                <p class="muted">Chỗ đang có xe nên chưa thể đánh dấu bảo trì.</p>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="ToggleMaintenance" asp-route-id="@Model.Selected.Code" asp-route-status="@Model.Status">
+                    <button class="btn outline full">@(Model.Selected.Status == SlotStatus.Maintenance ? "Mở lại chỗ này" : "Đánh dấu bảo trì")</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
