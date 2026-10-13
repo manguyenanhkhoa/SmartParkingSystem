@@ -1,7 +1,8 @@
 # SMART PARKING SYSTEM – Đồ án môn Công nghệ .NET
 
-Ae ơi, đây là bộ khung đồ án **hệ thống bãi đỗ xe thông minh** làm bằng **ASP.NET Core Razor Pages**, bám đúng kế hoạch nhóm (5 module, 27 bảng, Clean Architecture, REST API + Swagger, SignalR realtime, xUnit, Docker).
-Tải về, dán vô, chạy được luôn. Đọc hết file này một lượt là biết làm gì tiếp.
+ae đây là bộ khung đồ án **hệ thống bãi đỗ xe thông minh** làm bằng **ASP.NET Core Razor Pages**, thoe đúng pdf  (5 module, 27 bảng, Clean Architecture, REST API + Swagger, SignalR realtime, xUnit, Docker).
+Tải về, dán vô, chạy được luôn. 
+Đọc xong hết file này một lượt là chạy đc 
 
 Công nghệ: C# / .NET 8, Razor Pages, EF Core + SQL Server, JWT + cookie, SignalR, Swagger, xUnit, Docker.
 
@@ -9,10 +10,10 @@ Công nghệ: C# / .NET 8, Razor Pages, EF Core + SQL Server, JWT + cookie, Sign
 
 ## 1. Chuẩn bị máy (làm 1 lần)
 
-Mỗi bạn cài:
+Cần cài:
 
 1. **.NET 8 SDK**: https://dotnet.microsoft.com/download. Cài xong mở terminal gõ `dotnet --version`, thấy `8.x.x` là ổn.
-   (Máy bạn đang cài bản 9 hoặc 10 cũng chạy được, xem mục 12 nếu báo lỗi.)
+   (bản 9, 10 cũng chạy được nhưng phải đổi `net8.0` thành `net9.0`/`net10.0` trong 5 file `.csproj` và đổi version package EF Core + JWT cho đúng).
 2. **Git**.
 3. **Visual Studio 2022** (nhớ tick workload "ASP.NET and web development") hoặc **VS Code** + extension "C# Dev Kit".
 4. **SQL Server**, chọn 1 trong 2 cách:
@@ -34,7 +35,7 @@ dotnet run --project src/SmartParking.Web
 
 Chờ terminal in ra dòng `Now listening on: http://localhost:5080`, rồi mở trình duyệt vào **http://localhost:5080**.
 
-Lần chạy đầu web sẽ tự tạo database `SmartParkingDb` và đổ dữ liệu mẫu (3 vai trò, 4 người dùng, 1 bãi 30 chỗ, bảng giá, khuyến mãi...). Bạn không phải chạy script SQL nào.
+Lần chạy đầu web sẽ tự tạo database `SmartParkingDb` và đổ dữ liệu mẫu (3 vai trò, 4 người dùng, 1 bãi 30 chỗ, bảng giá, khuyến mãi...). Bạn không phải chạy script SQL nào. Dữ liệu nằm ở đâu và cách mở ra xem: xem mục 2b.
 
 **Nếu máy không có LocalDB** (Mac/Linux), bật SQL Server bằng Docker rồi chạy web trỏ vào nó:
 
@@ -56,47 +57,98 @@ dotnet run --project src/SmartParking.Web
 
 Chạy bằng Visual Studio: mở `SmartParking.sln`, chuột phải project **SmartParking.Web** chọn *Set as Startup Project*, bấm F5.
 
-### Cách B: tự tạo solution bằng lệnh `dotnet` rồi dán code vô
+## 2b. Database nằm ở đâu, xem sao?
 
-Dùng khi nhóm muốn tự tạo repo mới cho đúng "chất đồ án". Chạy lần lượt:
+**Dữ liệu không nằm trong thư mục project.** Nó nằm trong **SQL Server**, trong một database tên **`SmartParkingDb`** gồm 27 bảng. Code chỉ chứa "địa chỉ" để tìm đến database đó, gọi là *connection string*.
 
-```bash
-mkdir SmartParkingSystem
-cd SmartParkingSystem
+(này tui đang chỉnh để sài cái Supabase hoặc SQLserver luôn)
+### Connection string nằm ở đâu
 
-dotnet new sln -n SmartParking
-dotnet new classlib -n SmartParking.Domain         -o src/SmartParking.Domain         -f net8.0
-dotnet new classlib -n SmartParking.Application    -o src/SmartParking.Application    -f net8.0
-dotnet new classlib -n SmartParking.Infrastructure -o src/SmartParking.Infrastructure -f net8.0
-dotnet new webapp   -n SmartParking.Web            -o src/SmartParking.Web            -f net8.0
-dotnet new xunit    -n SmartParking.Tests          -o tests/SmartParking.Tests        -f net8.0
+File `src/SmartParking.Web/appsettings.json`, mục `ConnectionStrings` → `Default`. Mặc định:
 
-dotnet sln add src/SmartParking.Domain/SmartParking.Domain.csproj
-dotnet sln add src/SmartParking.Application/SmartParking.Application.csproj
-dotnet sln add src/SmartParking.Infrastructure/SmartParking.Infrastructure.csproj
-dotnet sln add src/SmartParking.Web/SmartParking.Web.csproj
-dotnet sln add tests/SmartParking.Tests/SmartParking.Tests.csproj
-
-dotnet add src/SmartParking.Application reference src/SmartParking.Domain
-dotnet add src/SmartParking.Infrastructure reference src/SmartParking.Application
-dotnet add src/SmartParking.Web reference src/SmartParking.Application src/SmartParking.Infrastructure
-dotnet add tests/SmartParking.Tests reference src/SmartParking.Application src/SmartParking.Infrastructure
-
-dotnet add src/SmartParking.Application package Microsoft.EntityFrameworkCore --version "8.0.*"
-dotnet add src/SmartParking.Infrastructure package Microsoft.EntityFrameworkCore.SqlServer --version "8.0.*"
-dotnet add src/SmartParking.Infrastructure package System.IdentityModel.Tokens.Jwt --version "7.*"
-dotnet add src/SmartParking.Web package Microsoft.AspNetCore.Authentication.JwtBearer --version "8.0.*"
-dotnet add src/SmartParking.Web package Microsoft.EntityFrameworkCore.Design --version "8.0.*"
-dotnet add src/SmartParking.Web package Swashbuckle.AspNetCore --version "6.*"
-dotnet add tests/SmartParking.Tests package Microsoft.EntityFrameworkCore.InMemory --version "8.0.*"
+```
+Server=(localdb)\MSSQLLocalDB;Database=SmartParkingDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true
 ```
 
-Sau đó:
+Ý nghĩa: `Server` là máy chủ SQL, `Database` là tên database (không có thì web tự tạo), `Trusted_Connection=True` là đăng nhập bằng tài khoản Windows.
 
-1. Xóa file mẫu do template sinh ra: `Class1.cs` trong 3 project classlib, toàn bộ thư mục `Pages` + `wwwroot` + `Program.cs` trong `SmartParking.Web`, và `UnitTest1.cs` trong project test.
-2. Giải nén zip, **copy nội dung từng thư mục** của zip đè vào thư mục cùng tên (`src/SmartParking.Domain`, `src/SmartParking.Application`, ... `tests/SmartParking.Tests`). Chép cả `appsettings.json` và thư mục `Properties` của Web.
-3. Nếu muốn đỡ rắc rối, chép luôn 5 file `.csproj` của zip đè lên 5 file `.csproj` vừa tạo (trong đó đã có sẵn package và reference).
-4. Chạy `dotnet run --project src/SmartParking.Web`.
+Muốn đổi sang SQL Server khác mà **không sửa file** (để khỏi đẩy mật khẩu lên Git), đặt biến môi trường `ConnectionStrings__Default` (xem lệnh ở mục 2).
+
+### Dữ liệu thật sự được lưu ở đâu trên máy
+
+| Bạn đang dùng | Dữ liệu nằm ở | Ghi chú |
+|---|---|---|
+| **LocalDB** (Windows, mặc định) | 2 file `SmartParkingDb.mdf` và `SmartParkingDb_log.ldf`, thường ở thư mục người dùng `C:\Users\<tên bạn>\` | Muốn biết chắc: mở SSMS/Visual Studio, chuột phải database → *Properties* → *Files* để xem đường dẫn. **Đừng commit 2 file này lên Git.** |
+| **Docker** (`docker compose`) | Trong *volume* `sqldata` do Docker quản lý (không phải thư mục project) | Tắt/mở lại container vẫn còn dữ liệu. Lệnh `docker compose down -v` sẽ **xóa sạch** volume này. |
+| SQL Server cài sẵn (Express/Developer) | Trong thư mục Data của SQL Server, ví dụ `C:\Program Files\Microsoft SQL Server\MSSQL16.SQLEXPRESS\MSSQL\DATA` | Đổi `Server=` trong connection string, ví dụ `Server=localhost\SQLEXPRESS;...` |
+
+### Lần đầu chạy chuyện gì xảy ra
+
+1. Web kết nối SQL Server. Chưa có `SmartParkingDb` thì **tự tạo database và 27 bảng**.
+2. Nếu bảng `Roles` còn trống thì `DbSeeder` đổ dữ liệu mẫu (người dùng, bãi 30 chỗ, bảng giá, khuyến mãi, lịch sử 7 ngày...).
+3. Từ lần chạy sau, web **giữ nguyên** dữ liệu cũ, không seed lại.
+
+Nghĩa là dữ liệu bạn nhập khi test (đặt chỗ, hóa đơn, người dùng mới) **được lưu lại** sau khi tắt web.
+
+### Mở database ra xem bằng gì
+
+Chọn 1 công cụ, kết nối bằng thông tin bên dưới:
+
+- **Visual Studio**: menu *View → SQL Server Object Explorer* → mở *(localdb)\MSSQLLocalDB* → *Databases → SmartParkingDb → Tables*.
+- **SSMS** hoặc **Azure Data Studio** (miễn phí), hoặc extension **SQL Server (mssql)** của VS Code.
+
+| Loại | Server | Đăng nhập |
+|---|---|---|
+| LocalDB | `(localdb)\MSSQLLocalDB` | Windows Authentication |
+| Docker | `localhost,1433` | SQL Login: `sa` / `SmartParking@123`, tick *Trust server certificate* |
+
+Mở xong thử chạy các câu lệnh này để kiểm tra:
+
+```sql
+USE SmartParkingDb;
+SELECT COUNT(*) AS SoBang FROM sys.tables;
+SELECT Id, FullName, Email FROM Users;
+SELECT Code, Status FROM ParkingSlots ORDER BY Code;
+SELECT TOP 10 * FROM Invoices ORDER BY Id DESC;
+```
+
+Nếu dùng migration (mục 13) sẽ có thêm bảng `__EFMigrationsHistory` nên số bảng là 28, đó là bình thường.
+
+### Reset database về trạng thái ban đầu
+
+Cần khi bạn sửa entity (đổi cột, thêm bảng) hoặc muốn xóa dữ liệu test. **Tắt web trước**, rồi:
+
+```bash
+dotnet ef database drop -f --project src/SmartParking.Infrastructure --startup-project src/SmartParking.Web
+dotnet run --project src/SmartParking.Web
+```
+
+(Chưa có công cụ `dotnet ef` thì chạy `dotnet tool install --global dotnet-ef` trước. Hoặc xóa thẳng database `SmartParkingDb` trong SSMS/Azure Data Studio.) Chạy lại web là có database mới đầy đủ dữ liệu mẫu. Với Docker thì dùng `docker compose down -v` rồi `docker compose up -d db`.
+
+### Sao lưu và chuyển dữ liệu sang máy khác
+
+Backup bằng T-SQL (chạy trong SSMS), sửa đường dẫn cho thư mục có tồn tại:
+
+```sql
+BACKUP DATABASE SmartParkingDb TO DISK = 'C:\temp\SmartParkingDb.bak';
+```
+
+Máy khác thì *Restore Database* từ file `.bak`. Với đồ án, cách đơn giản nhất thường là **không chuyển dữ liệu**: máy nào chạy cũng tự có dữ liệu mẫu y hệt nhờ `DbSeeder`.
+
+### Cả nhóm 5 người dùng chung database thế nào
+
+Mặc định **mỗi máy có một database riêng** (LocalDB hoặc Docker trên máy mình). Dữ liệu của bạn này không hiện sang máy bạn kia, và cũng **không đi qua Git**. Cách làm gọn cho nhóm:
+
+1. **Cấu trúc bảng** chia sẻ qua Git bằng *migration* (mục 13): ai đổi entity thì tạo migration và commit thư mục `Persistence/Migrations`; mọi người pull về rồi `dotnet ef database update`.
+2. **Dữ liệu mẫu** chia sẻ qua file `DbSeeder.cs`: ai cần thêm dữ liệu demo thì sửa ở đây (nhớ reset database để seed lại).
+3. Cần **một database chung** (ví dụ để demo): thuê/chạy một SQL Server trên một máy (hoặc dịch vụ cloud), mỗi người đặt biến `ConnectionStrings__Default` trỏ tới máy đó. Lúc này đừng reset database tùy tiện kẻo mất dữ liệu của cả nhóm.
+
+### Câu hỏi hay gặp
+
+- *Tắt máy rồi dữ liệu còn không?* Còn, trừ khi bạn xóa volume Docker hoặc drop database.
+- *Không thấy file `.db` trong project?* Đúng, vì đây là SQL Server chứ không phải SQLite.
+- *Đổi tên database?* Sửa `Database=SmartParkingDb` trong connection string, web sẽ tạo database mới tên đó.
+- *Mật khẩu mặc định của `sa` trong Docker?* Là `SmartParking@123`, đặt trong `docker-compose.yml`. Trước khi đưa lên server thật phải đổi.
 
 ---
 
