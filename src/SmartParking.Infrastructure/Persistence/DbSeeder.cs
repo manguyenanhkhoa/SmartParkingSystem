@@ -12,19 +12,31 @@ public static class DbSeeder
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                if (db.Database.GetMigrations().Any()) await db.Database.MigrateAsync();
-                else await db.Database.EnsureCreatedAsync();
+        //for (var attempt = 1; ; attempt++)
+        //{
+        //    try
+        //    {
+        //        if (db.Database.GetMigrations().Any()) await db.Database.MigrateAsync();
+        //        else await db.Database.EnsureCreatedAsync();
+        //        break;
+        //    }
+        //    catch when (attempt < 10)
+        //    {
+        //        await Task.Delay(TimeSpan.FromSeconds(3));
+        //    }
+        //}
+
+        // PostgreSQL: tạo database schema từ AppDbContext
+        for (var attempt = 1; ; attempt++) {
+            try {
+                await db.Database.EnsureCreatedAsync();
                 break;
             }
-            catch when (attempt < 10)
-            {
+            catch when (attempt < 10) {
                 await Task.Delay(TimeSpan.FromSeconds(3));
             }
         }
+
 
         if (await db.Roles.AnyAsync()) return;
         await SeedAsync(db);
