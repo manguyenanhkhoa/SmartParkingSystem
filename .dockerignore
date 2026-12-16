@@ -2,3 +2,5 @@
 **/obj/
 .git/
 .vs/
+tests/
+docs/
