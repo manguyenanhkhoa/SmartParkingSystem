@@ -12,7 +12,16 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         // Railway cấp DATABASE_URL dạng postgresql://user:pass@host:port/db
-        var databaseUrl = (configuration["DATABASE_URL"] ?? "").Trim().Trim('"', '\'');
+        var databaseUrl = FirstNonEmpty(configuration, "DATABASE_URL", "DATABASE_PRIVATE_URL", "DATABASE_PUBLIC_URL", "POSTGRES_URL");
+        if (databaseUrl.Length == 0)
+        {
+            // Dự phòng: ghép từ các biến PG* của Railway nếu service web có tham chiếu chúng
+            var host = (configuration["PGHOST"] ?? "").Trim();
+            if (host.Length > 0)
+            {
+                databaseUrl = $"Host={host};Port={configuration["PGPORT"] ?? "5432"};Database={configuration["PGDATABASE"]};Username={configuration["PGUSER"]};Password={configuration["PGPASSWORD"]};SSL Mode=Prefer;Trust Server Certificate=true";
+            }
+        }
         var connection = configuration.GetConnectionString("Default");
         var onRailway = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RAILWAY_ENVIRONMENT_NAME"));
 
@@ -47,9 +56,14 @@ public static class DependencyInjection
         {
             if (onRailway)
             {
+                var names = string.Join(", ", Environment.GetEnvironmentVariables().Keys.Cast<object>()
+                    .Select(k => k.ToString()!)
+                    .Where(k => k.Contains("DATABASE") || k.Contains("POSTGRES") || k.StartsWith("PG") || k.StartsWith("Jwt") || k.StartsWith("Connection"))
+                    .OrderBy(k => k));
                 throw new InvalidOperationException(
-                    "Đang chạy trên Railway nhưng service web KHÔNG đọc được biến DATABASE_URL. " +
-                    "Vào service web > Variables, thêm DATABASE_URL = ${{Postgres.DATABASE_URL}} rồi Deploy lại.");
+                    "Đang chạy trên Railway nhưng service web KHÔNG đọc được giá trị DATABASE_URL. " +
+                    $"Các biến liên quan app thấy được (chỉ tên): [{names}]. " +
+                    "Nếu không có DATABASE_URL trong danh sách: biến chưa được Deploy (đang Staged). Nếu có mà vẫn lỗi: giá trị đang rỗng, kiểm tra service Postgres.");
             }
 
             Console.WriteLine("[DB] Provider: SQL Server (ConnectionStrings:Default)");
@@ -59,6 +73,16 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddSingleton<ITokenService, JwtTokenService>();
         return services;
+    }
+
+    private static string FirstNonEmpty(IConfiguration configuration, params string[] keys)
+    {
+        foreach (var key in keys)
+        {
+            var value = (configuration[key] ?? "").Trim().Trim('"', '\'');
+            if (value.Length > 0) return value;
+        }
+        return "";
     }
 
     private static string ToNpgsql(string url)
