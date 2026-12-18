@@ -7,7 +7,7 @@ namespace SmartParking.Web.Api;
 
 [ApiController]
 [Route("api/dashboard")]
-[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = "Admin,Staff")]
+[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = "Admin")]
 public class DashboardController : ControllerBase
 {
     private readonly DashboardService _dashboard;

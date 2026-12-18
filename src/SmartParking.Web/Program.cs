@@ -25,6 +25,14 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AllowAnonymousToPage("/Account/AccessDenied");
     options.Conventions.AuthorizeFolder("/Staff", "StaffOrAdmin");
     options.Conventions.AuthorizeFolder("/Admin", "AdminOnly");
+    // Dashboard chứa doanh thu và thống kê toàn hệ thống: chỉ Admin được xem.
+    options.Conventions.AuthorizePage("/Index", "AdminOnly");
+    // Ví và danh sách xe là dữ liệu cá nhân của Customer.
+    options.Conventions.AuthorizePage("/Bookings/Index", "CustomerOnly");
+    options.Conventions.AuthorizePage("/Bookings/Vehicles", "CustomerOnly");
+    options.Conventions.AuthorizePage("/Payments/Wallet", "CustomerOnly");
+    // Tạo/sửa bãi, khu vực và vị trí đỗ là quyền quản trị; Staff chỉ vận hành phiên gửi xe.
+    options.Conventions.AuthorizePage("/Staff/ManageParking", "AdminOnly");
 });
 
 builder.Services.AddControllers().AddJsonOptions(options =>
@@ -57,7 +65,10 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminOnly", policy => policy.RequireRole(RoleNames.Admin));
     options.AddPolicy("StaffOrAdmin", policy => policy.RequireRole(RoleNames.Admin, RoleNames.Staff));
+    options.AddPolicy("CustomerOnly", policy => policy.RequireRole(RoleNames.Customer));
 });
+
+builder.Services.AddHealthChecks();
 
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IRealtimeNotifier, SignalRNotifier>();
@@ -97,6 +108,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHealthChecks("/healthz").AllowAnonymous();
 app.MapRazorPages();
 app.MapControllers();
 app.MapHub<ParkingHub>("/hubs/parking");
