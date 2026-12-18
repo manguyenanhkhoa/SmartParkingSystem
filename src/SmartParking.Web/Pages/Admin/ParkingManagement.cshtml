@@ -1,0 +1,100 @@
+@page
+@model SmartParking.Web.Pages.Admin.ParkingManagementModel
+@{
+    ViewData["Title"] = "Quản lý bãi xe";
+}
+
+<div class="page-header">
+    <div><h2>Quản lý bãi xe</h2><p class="muted">Chỉ Admin được thêm, sửa và xóa bãi, khu vực và ô đỗ.</p></div>
+</div>
+@if (TempData["Message"] != null) { <div class="alert alert-success">@TempData["Message"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+<div class="card">
+    <div class="card-head">Thêm mới</div>
+    <div class="card-body stack">
+        <form method="post" asp-page-handler="AddLot" class="form-row">
+            <div class="fg"><label>Tên bãi</label><input name="Name" required /></div>
+            <div class="fg wide"><label>Địa chỉ</label><input name="Address" /></div>
+            <button class="btn primary">Thêm bãi</button>
+        </form>
+        <form method="post" asp-page-handler="AddZone" class="form-row">
+            <div class="fg"><label>Bãi xe</label><select name="LotId" required>@foreach (var lot in Model.Lots) { <option value="@lot.Id">@lot.Name</option> }</select></div>
+            <div class="fg"><label>Tên khu</label><input name="Name" placeholder="Khu A" required /></div>
+            <div class="fg wide"><label>Mô tả</label><input name="Description" /></div>
+            <button class="btn primary" disabled="@(Model.Lots.Count == 0)">Thêm khu</button>
+        </form>
+        <form method="post" asp-page-handler="AddSlot" class="form-row">
+            <div class="fg"><label>Khu vực</label><select name="ZoneId" required>@foreach (var zone in Model.Zones) { <option value="@zone.Id">@zone.ParkingLot.Name · @zone.Name</option> }</select></div>
+            <div class="fg"><label>Mã ô đỗ</label><input name="Code" placeholder="A01" required /></div>
+            <div class="fg"><label>Loại xe</label><select name="VehicleType"><option value="Car">Ô tô</option><option value="Motorbike">Xe máy</option></select></div>
+            <button class="btn primary" disabled="@(Model.Zones.Count == 0)">Thêm ô đỗ</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">Danh sách bãi xe</div>
+    <div class="card-body stack">
+        @foreach (var lot in Model.Lots)
+        {
+            <div class="form-row" style="align-items:end">
+                <form method="post" asp-page-handler="EditLot" class="form-row" style="flex:1">
+                    <input type="hidden" name="Id" value="@lot.Id" />
+                    <div class="fg"><label>Tên bãi</label><input name="Name" value="@lot.Name" required /></div>
+                    <div class="fg wide"><label>Địa chỉ</label><input name="Address" value="@lot.Address" /></div>
+                    <button class="btn outline small">Lưu bãi</button>
+                </form>
+                <form method="post" asp-page-handler="DeleteLot" onsubmit="return confirm('Xóa bãi này? Chỉ xóa được khi bãi không còn khu vực.');">
+                    <input type="hidden" name="Id" value="@lot.Id" /><button class="btn danger small">Xóa</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>
+
+@foreach (var zone in Model.Zones)
+{
+    <div class="card">
+        <div class="card-head">Khu vực: @zone.ParkingLot.Name · @zone.Name</div>
+        <div class="card-body stack">
+            <div class="form-row" style="align-items:end">
+                <form method="post" asp-page-handler="EditZone" class="form-row" style="flex:1">
+                    <input type="hidden" name="Id" value="@zone.Id" />
+                    <div class="fg"><label>Bãi xe</label><select name="LotId">@foreach (var lot in Model.Lots) { <option value="@lot.Id" selected="@(lot.Id == zone.ParkingLotId)">@lot.Name</option> }</select></div>
+                    <div class="fg"><label>Tên khu</label><input name="Name" value="@zone.Name" required /></div>
+                    <div class="fg wide"><label>Mô tả</label><input name="Description" value="@zone.Description" /></div>
+                    <button class="btn outline small">Lưu khu</button>
+                </form>
+                <form method="post" asp-page-handler="DeleteZone" onsubmit="return confirm('Xóa khu này? Chỉ xóa được khi khu không còn ô đỗ hoặc thiết bị.');">
+                    <input type="hidden" name="Id" value="@zone.Id" /><button class="btn danger small">Xóa khu</button>
+                </form>
+            </div>
+            <table class="table">
+                <thead><tr><th>Mã ô</th><th>Loại xe</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                @foreach (var slot in zone.Slots)
+                {
+                    <tr>
+                        <td colspan="4">
+                            <div class="form-row" style="align-items:end">
+                                <form method="post" asp-page-handler="EditSlot" class="form-row" style="flex:1">
+                                    <input type="hidden" name="Id" value="@slot.Id" />
+                                    <div class="fg"><label>Mã ô</label><input name="Code" value="@slot.Code" required /></div>
+                                    <div class="fg"><label>Khu vực</label><select name="ZoneId">@foreach (var z in Model.Zones) { <option value="@z.Id" selected="@(z.Id == slot.ParkingZoneId)">@z.ParkingLot.Name · @z.Name</option> }</select></div>
+                                    <div class="fg"><label>Loại xe</label><select name="VehicleType"><option value="Car" selected="@(slot.Type == VehicleType.Car)">Ô tô</option><option value="Motorbike" selected="@(slot.Type == VehicleType.Motorbike)">Xe máy</option></select></div>
+                                    <div class="fg"><label>Trạng thái</label><div>@Ui.SlotBadge(slot.Status)</div></div>
+                                    <button class="btn outline small">Lưu ô</button>
+                                </form>
+                                <form method="post" asp-page-handler="DeleteSlot" onsubmit="return confirm('Xóa ô đỗ này? Ô có lịch sử hoặc đang có xe sẽ không thể xóa.');">
+                                    <input type="hidden" name="Id" value="@slot.Id" /><button class="btn danger small">Xóa ô</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

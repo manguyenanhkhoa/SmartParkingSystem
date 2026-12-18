@@ -1,95 +1,781 @@
+
 @page
 @model ManageParkingModel
+@using SmartParking.Domain
+
 @{
     ViewData["Title"] = "Quản lý bãi & chỗ đỗ";
 }
 
-<div class="card">
-    <div class="card-head">Thêm bãi xe / khu / chỗ đỗ</div>
-    <div class="card-body stack">
-        <form method="post" asp-page-handler="AddLot" class="form-row">
-            <div class="fg"><label>Tên bãi</label><input asp-for="NewLot.Name" required /></div>
-            <div class="fg wide"><label>Địa chỉ</label><input asp-for="NewLot.Address" /></div>
-            <button class="btn primary">Thêm bãi</button>
-        </form>
+<style>
+    .parking-page {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+    }
 
-        <form method="post" asp-page-handler="AddZone" class="form-row">
-            <div class="fg">
-                <label>Thuộc bãi</label>
-                <select asp-for="NewZone.LotId">
-                    @foreach (var l in Model.Lots)
-                    {
-                        <option value="@l.Id">@l.Name</option>
-                    }
-                </select>
-            </div>
-            <div class="fg"><label>Tên khu</label><input asp-for="NewZone.Name" required /></div>
-            <div class="fg wide"><label>Mô tả</label><input asp-for="NewZone.Description" /></div>
-            <button class="btn primary">Thêm khu</button>
-        </form>
+    .parking-page .card {
+        border: 1px solid #e5e7eb;
+        border-radius: 13px;
+        background: #fff;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, .035);
+    }
 
-        <form method="post" asp-page-handler="AddSlot" class="form-row">
-            <div class="fg">
-                <label>Thuộc khu</label>
-                <select asp-for="NewSlot.ZoneId">
-                    @foreach (var z in Model.Zones)
-                    {
-                        <option value="@z.Id">@z.ParkingLot.Name · @z.Name</option>
-                    }
-                </select>
+    .parking-page .card-head {
+        padding: 18px 22px;
+        border-bottom: 1px solid #edf0f2;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .parking-page .card-body {
+        padding: 22px;
+    }
+
+    .parking-page .section-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #172b35;
+    }
+
+    .parking-page .section-subtitle {
+        color: #89949c;
+        font-size: 13px;
+        margin-top: 4px;
+    }
+
+    .parking-page .form-row {
+        display: flex;
+        align-items: end;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .parking-page .fg {
+        flex: 1;
+        min-width: 160px;
+    }
+
+    .parking-page .fg.wide {
+        flex: 2;
+    }
+
+    .parking-page .fg label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 8px;
+    }
+
+    .parking-page input,
+    .parking-page select {
+        width: 100%;
+        min-height: 43px;
+        border: 1px solid #dce2e7;
+        border-radius: 8px;
+        padding: 9px 12px;
+        outline: none;
+        background: #fff;
+        color: #243746;
+        transition: .2s;
+    }
+
+    .parking-page input:focus,
+    .parking-page select:focus {
+        border-color: #0f8279;
+        box-shadow: 0 0 0 3px rgba(15, 130, 121, .1);
+    }
+
+    .parking-page .btn {
+        border-radius: 8px;
+        min-height: 40px;
+        padding: 9px 15px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: .2s;
+        white-space: nowrap;
+    }
+
+    .parking-page .btn.primary {
+        background: #117e76;
+        color: white;
+    }
+
+    .parking-page .btn.primary:hover {
+        background: #0d6962;
+    }
+
+    .parking-page .btn.danger {
+        background: #fff;
+        color: #dc4545;
+        border-color: #f1caca;
+    }
+
+    .parking-page .btn.danger:hover {
+        background: #fff1f1;
+        border-color: #e99a9a;
+    }
+
+    .parking-page .btn.outline {
+        background: white;
+        border-color: #dce2e7;
+        color: #475569;
+    }
+
+    .parking-page .btn.small {
+        min-height: 34px;
+        padding: 6px 11px;
+        font-size: 12px;
+    }
+
+    .parking-page .count-badge {
+        background: #e8f5f3;
+        color: #117e76;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .parking-page .parking-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .parking-page .parking-table th {
+        text-align: left;
+        background: #f8fafb;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 14px 18px;
+        border-bottom: 1px solid #e9eef1;
+    }
+
+    .parking-page .parking-table td {
+        padding: 15px 18px;
+        border-bottom: 1px solid #edf0f2;
+        color: #334155;
+        font-size: 13px;
+        vertical-align: middle;
+    }
+
+    .parking-page .parking-table tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .parking-page .parking-table tbody tr:hover {
+        background: #fbfdfd;
+    }
+
+    .parking-page .lot-name {
+        font-weight: 700;
+        color: #243746;
+    }
+
+    .parking-page .lot-code {
+        display: inline-block;
+        background: #f1f5f9;
+        padding: 5px 9px;
+        border-radius: 6px;
+        color: #64748b;
+        font-size: 12px;
+    }
+
+    .parking-page .action-group {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+    }
+
+    .parking-page .empty-state {
+        padding: 38px 20px;
+        text-align: center;
+        color: #94a3b8;
+    }
+
+    .parking-page .empty-state .empty-icon {
+        font-size: 30px;
+        margin-bottom: 10px;
+    }
+
+    .parking-page .zone-card {
+        margin-bottom: 16px;
+    }
+
+    .parking-page .zone-card:last-child {
+        margin-bottom: 0;
+    }
+
+    .parking-page .zone-description {
+        font-size: 12px;
+        color: #89949c;
+        margin-top: 4px;
+    }
+
+    /* DELETE MODAL */
+    .delete-modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: rgba(15, 23, 42, .48);
+        backdrop-filter: blur(3px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .delete-modal-overlay.show {
+        display: flex;
+    }
+
+    .delete-modal {
+        width: 100%;
+        max-width: 430px;
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, .2);
+        padding: 28px;
+        animation: modalAppear .2s ease-out;
+    }
+
+    @@keyframes modalAppear {
+        from {
+            opacity: 0;
+            transform: translateY(12px) scale(.98);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    .delete-modal-icon {
+        width: 54px;
+        height: 54px;
+        border-radius: 15px;
+        background: #fff0f0;
+        color: #dc4545;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 25px;
+        margin-bottom: 18px;
+    }
+
+    .delete-modal h3 {
+        margin: 0 0 9px;
+        color: #172b35;
+        font-size: 19px;
+        font-weight: 750;
+    }
+
+    .delete-modal p {
+        color: #64748b;
+        line-height: 1.65;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .delete-modal .target-name {
+        display: block;
+        color: #243746;
+        font-weight: 700;
+        margin-top: 10px;
+        padding: 11px 13px;
+        background: #f8fafb;
+        border: 1px solid #e8edf0;
+        border-radius: 8px;
+    }
+
+    .delete-modal .modal-warning {
+        margin-top: 14px;
+        padding: 11px 12px;
+        background: #fff8eb;
+        color: #a66a12;
+        border-radius: 8px;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .delete-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 24px;
+    }
+
+    .delete-modal-actions button {
+        min-width: 105px;
+        min-height: 40px;
+        border-radius: 8px;
+        font-weight: 650;
+        cursor: pointer;
+        padding: 8px 15px;
+    }
+
+    .delete-cancel {
+        border: 1px solid #dce2e7;
+        background: white;
+        color: #475569;
+    }
+
+    .delete-confirm {
+        border: 1px solid #dc4545;
+        background: #dc4545;
+        color: white;
+    }
+
+    .delete-confirm:hover {
+        background: #c73535;
+    }
+
+    @@media(max-width: 700px) {
+        .parking-page .parking-table {
+            min-width: 620px;
+        }
+
+        .parking-page .table-wrap {
+            overflow-x: auto;
+        }
+
+        .parking-page .card-body {
+            padding: 16px;
+        }
+
+        .parking-page .form-row {
+            align-items: stretch;
+        }
+    }
+</style>
+
+<div class="parking-page">
+
+    <!-- THÊM BÃI XE -->
+    @if (Model.IsAdmin)
+    {
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <div class="section-title">Thêm bãi xe</div>
+                    <div class="section-subtitle">
+                        Nhập thông tin để tạo bãi xe mới
+                    </div>
+                </div>
             </div>
-            <div class="fg"><label>Mã chỗ đỗ</label><input asp-for="NewSlot.Code" placeholder="D01" required /></div>
-            <div class="fg">
-                <label>Loại xe</label>
-                <select asp-for="NewSlot.Type">
-                    <option value="Car">Ô tô</option>
-                    <option value="Motorbike">Xe máy</option>
-                </select>
+
+            <div class="card-body">
+                <form method="post"
+                      asp-page-handler="AddLot"
+                      class="form-row">
+
+                    <div class="fg">
+                        <label>Tên bãi xe</label>
+                        <input asp-for="NewLot.Name"
+                               placeholder="Nhập tên bãi xe"
+                               required />
+                    </div>
+
+                    <div class="fg wide">
+                        <label>Địa chỉ</label>
+                        <input asp-for="NewLot.Address"
+                               placeholder="Nhập địa chỉ bãi xe" />
+                    </div>
+
+                    <button type="submit" class="btn primary">
+                        + Thêm bãi xe
+                    </button>
+                </form>
             </div>
-            <button class="btn primary">Thêm chỗ</button>
-        </form>
+        </section>
+    }
+
+    <!-- DANH SÁCH BÃI XE -->
+    @if (Model.IsAdmin)
+    {
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <div class="section-title">Các bãi xe hiện có</div>
+                    <div class="section-subtitle">
+                        Xem, chỉnh sửa và quản lý thông tin bãi xe
+                    </div>
+                </div>
+
+                <span class="count-badge">
+                    @Model.Lots.Count bãi xe
+                </span>
+            </div>
+
+            @if (Model.Lots.Count == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-icon">🅿️</div>
+                    <strong>Chưa có bãi xe nào</strong>
+                    <div>Hãy thêm bãi xe đầu tiên của bạn.</div>
+                </div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="parking-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 70px;">Mã</th>
+                                <th>Tên bãi xe</th>
+                                <th>Địa chỉ</th>
+                                <th style="width: 190px; text-align: right;">
+                                    Thao tác
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var lot in Model.Lots)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="lot-code">#@lot.Id</span>
+                                    </td>
+
+                                    <td>
+                                        <form id="edit-lot-@lot.Id"
+                                              method="post"
+                                              asp-page-handler="EditLot"
+                                              asp-route-id="@lot.Id">
+
+                                            <input type="hidden"
+                                                   name="EditLot.Name"
+                                                   id="lot-name-@lot.Id"
+                                                   value="@lot.Name" />
+
+                                            <input type="hidden"
+                                                   name="EditLot.Address"
+                                                   id="lot-address-@lot.Id"
+                                                   value="@lot.Address" />
+                                        </form>
+
+                                        <span class="lot-name"
+                                              id="lot-display-name-@lot.Id">
+                                            @lot.Name
+                                        </span>
+                                    </td>
+
+                                    <td id="lot-display-address-@lot.Id">
+                                        @(string.IsNullOrWhiteSpace(lot.Address)
+                                            ? "Chưa cập nhật địa chỉ"
+                                            : lot.Address)
+                                    </td>
+
+                                    <td>
+                                        <div class="action-group">
+                                            <button type="button"
+                                                    class="btn outline small"
+                                                    onclick="editLot(@lot.Id)">
+                                                Sửa
+                                            </button>
+
+                                            <button type="button"
+                                                    class="btn danger small"
+                                                    onclick="openDeleteModal(@lot.Id, @System.Text.Json.JsonSerializer.Serialize(lot.Name))">
+                                                Xóa
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+
+    <!-- THÊM KHU VÀ CHỖ ĐỖ -->
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <div class="section-title">Thêm khu / chỗ đỗ</div>
+                <div class="section-subtitle">
+                    Thiết lập khu vực và vị trí đỗ xe
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body" style="display:flex; flex-direction:column; gap:24px;">
+
+            <form method="post"
+                  asp-page-handler="AddZone"
+                  class="form-row">
+
+                <div class="fg">
+                    <label>Thuộc bãi</label>
+                    <select asp-for="NewZone.LotId" required>
+                        <option value="">-- Chọn bãi xe --</option>
+                        @foreach (var lot in Model.Lots)
+                        {
+                            <option value="@lot.Id">@lot.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="fg">
+                    <label>Tên khu</label>
+                    <input asp-for="NewZone.Name"
+                           placeholder="Ví dụ: Khu A"
+                           required />
+                </div>
+
+                <div class="fg wide">
+                    <label>Mô tả</label>
+                    <input asp-for="NewZone.Description"
+                           placeholder="Mô tả khu vực" />
+                </div>
+
+                <button type="submit" class="btn primary">
+                    + Thêm khu
+                </button>
+            </form>
+
+            <hr style="border:0; border-top:1px solid #edf0f2; width:100%;" />
+
+            <form method="post"
+                  asp-page-handler="AddSlot"
+                  class="form-row">
+
+                <div class="fg">
+                    <label>Thuộc khu</label>
+                    <select asp-for="NewSlot.ZoneId" required>
+                        <option value="">-- Chọn khu --</option>
+                        @foreach (var zone in Model.Zones)
+                        {
+                            <option value="@zone.Id">
+                                @zone.ParkingLot.Name · @zone.Name
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="fg">
+                    <label>Mã chỗ đỗ</label>
+                    <input asp-for="NewSlot.Code"
+                           placeholder="Ví dụ: A01"
+                           required />
+                </div>
+
+                <div class="fg">
+                    <label>Loại xe</label>
+                    <select asp-for="NewSlot.Type">
+                        <option value="Car">Ô tô</option>
+                        <option value="Motorbike">Xe máy</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn primary">
+                    + Thêm chỗ đỗ
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- DANH SÁCH KHU VÀ CHỖ ĐỖ -->
+    @foreach (var zone in Model.Zones)
+    {
+        <section class="card zone-card">
+            <div class="card-head">
+                <div>
+                    <div class="section-title">
+                        @zone.ParkingLot.Name · @zone.Name
+                    </div>
+
+                    <div class="zone-description">
+                        @zone.Slots.Count chỗ đỗ
+                        @if (!string.IsNullOrWhiteSpace(zone.Description))
+                        {
+                            <span> · @zone.Description</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @if (zone.Slots.Count == 0)
+            {
+                <div class="empty-state">
+                    Khu này chưa có chỗ đỗ nào.
+                </div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="parking-table">
+                        <thead>
+                            <tr>
+                                <th>Mã chỗ</th>
+                                <th>Loại xe</th>
+                                <th>Trạng thái</th>
+                                <th style="text-align:right;">Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var slot in zone.Slots)
+                            {
+                                <tr>
+                                    <td><strong>@slot.Code</strong></td>
+                                    <td>@Ui.VehicleText(slot.Type)</td>
+                                    <td>@Ui.SlotBadge(slot.Status)</td>
+
+                                    <td>
+                                        <div class="action-group">
+                                            @if (slot.Status == SlotStatus.Maintenance)
+                                            {
+                                                <form method="post"
+                                                      asp-page-handler="SetStatus"
+                                                      asp-route-id="@slot.Id">
+
+                                                    <input type="hidden"
+                                                           name="status"
+                                                           value="Free" />
+
+                                                    <button type="submit"
+                                                            class="btn outline small">
+                                                        Mở lại
+                                                    </button>
+                                                </form>
+                                            }
+                                            else if (slot.Status == SlotStatus.Occupied)
+                                            {
+                                                <span class="muted">
+                                                    Đang có xe
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <form method="post"
+                                                      asp-page-handler="SetStatus"
+                                                      asp-route-id="@slot.Id">
+
+                                                    <input type="hidden"
+                                                           name="status"
+                                                           value="Maintenance" />
+
+                                                    <button type="submit"
+                                                            class="btn danger small">
+                                                        Bảo trì
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+</div>
+
+<!-- MODAL XÁC NHẬN XÓA -->
+<div class="delete-modal-overlay"
+     id="deleteModal"
+     onclick="closeDeleteModalOutside(event)">
+
+    <div class="delete-modal" role="dialog" aria-modal="true"
+         aria-labelledby="deleteModalTitle">
+
+        <div class="delete-modal-icon">!</div>
+
+        <h3 id="deleteModalTitle">Xác nhận xóa bãi xe</h3>
+
+        <p>
+            Bạn có chắc chắn muốn xóa bãi xe này không?
+            Hãy kiểm tra kỹ trước khi thực hiện.
+        </p>
+
+        <span class="target-name" id="deleteLotName">
+            Tên bãi xe
+        </span>
+
+        <div class="modal-warning">
+            Lưu ý: Bãi xe đang có xe đỗ hoặc còn dữ liệu đặt chỗ liên quan
+            sẽ không thể xóa.
+        </div>
+
+        <div class="delete-modal-actions">
+            <button type="button"
+                    class="delete-cancel"
+                    onclick="closeDeleteModal()">
+                Hủy bỏ
+            </button>
+
+            <form method="post"
+                  asp-page-handler="DeleteLot"
+                  id="deleteLotForm">
+
+                <input type="hidden"
+                       name="id"
+                       id="deleteLotId" />
+
+                <button type="submit" class="delete-confirm">
+                    Xác nhận xóa
+                </button>
+            </form>
+        </div>
     </div>
 </div>
 
-@foreach (var zone in Model.Zones)
-{
-    <div class="card">
-        <div class="card-head">
-            <span>@zone.ParkingLot.Name · @zone.Name</span>
-            <span class="small-text">@zone.Slots.Count chỗ · @zone.Description</span>
-        </div>
-        <table class="table">
-            <thead><tr><th>Mã chỗ</th><th>Loại xe</th><th>Trạng thái</th><th class="right">Thao tác</th></tr></thead>
-            <tbody>
-                @foreach (var s in zone.Slots)
-                {
-                    <tr>
-                        <td><b>@s.Code</b></td>
-                        <td>@Ui.VehicleText(s.Type)</td>
-                        <td>@Ui.SlotBadge(s.Status)</td>
-                        <td class="right">
-                            @if (s.Status == SlotStatus.Maintenance)
-                            {
-                                <form method="post" asp-page-handler="SetStatus" asp-route-id="@s.Id">
-                                    <input type="hidden" name="status" value="Free" />
-                                    <button class="btn outline small">Mở lại</button>
-                                </form>
-                            }
-                            else if (s.Status == SlotStatus.Occupied)
-                            {
-                                <span class="muted">Đang có xe</span>
-                            }
-                            else
-                            {
-                                <form method="post" asp-page-handler="SetStatus" asp-route-id="@s.Id">
-                                    <input type="hidden" name="status" value="Maintenance" />
-                                    <button class="btn danger small">Bảo trì</button>
-                                </form>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+<script>
+    function openDeleteModal(id, name) {
+        document.getElementById("deleteLotId").value = id;
+        document.getElementById("deleteLotName").textContent = name;
+        document.getElementById("deleteModal").classList.add("show");
+        document.body.style.overflow = "hidden";
+    }
+
+    function closeDeleteModal() {
+        document.getElementById("deleteModal").classList.remove("show");
+        document.body.style.overflow = "";
+    }
+
+    function closeDeleteModalOutside(event) {
+        if (event.target.id === "deleteModal") {
+            closeDeleteModal();
+        }
+    }
+
+    function editLot(id) {
+        const currentName = document.getElementById("lot-name-" + id).value;
+        const currentAddress = document.getElementById("lot-address-" + id).value;
+
+        const newName = prompt("Nhập tên bãi xe:", currentName);
+
+        if (newName === null || !newName.trim()) {
+            return;
+        }
+
+        const newAddress = prompt("Nhập địa chỉ bãi xe:", currentAddress);
+
+        if (newAddress === null) {
+            return;
+        }
+
+        document.getElementById("lot-name-" + id).value = newName.trim();
+        document.getElementById("lot-address-" + id).value = newAddress.trim();
+
+        document.getElementById("edit-lot-" + id).submit();
+    }
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") {
+            closeDeleteModal();
+        }
+    });
+</script>

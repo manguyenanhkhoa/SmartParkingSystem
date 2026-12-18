@@ -1,117 +1,93 @@
 @page
 @model DevicesModel
 @{
-    ViewData["Title"] = "Thiết bị & cảm biến";
+    ViewData["Title"] = "Giám sát camera bãi xe";
 }
 
-<div class="row-2 even">
-    <div class="card">
-        <div class="card-head">Giả lập tín hiệu cảm biến</div>
-        <div class="card-body stack">
-            <form method="post" asp-page-handler="Report" class="form-row">
-                <div class="fg">
-                    <label>Cảm biến</label>
-                    <select asp-for="ReportDeviceCode">
-                        @foreach (var d in Model.Devices.Where(x => x.Type == DeviceType.Sensor))
-                        {
-                            <option value="@d.Code">@d.Code · @d.Name</option>
-                        }
-                    </select>
-                </div>
-                <div class="fg">
-                    <label>Chỗ đỗ</label>
-                    <select asp-for="ReportSlotCode">
-                        @foreach (var code in Model.SlotCodes)
-                        {
-                            <option value="@code">@code</option>
-                        }
-                    </select>
-                </div>
-                <div class="fg">
-                    <label>Tín hiệu</label>
-                    <select asp-for="ReportOccupied">
-                        <option value="true">Có xe</option>
-                        <option value="false">Trống</option>
-                    </select>
-                </div>
-                <button class="btn primary">Gửi tín hiệu</button>
-            </form>
+<style>
+    .cctv-page{display:grid;gap:18px}.cctv-top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.cctv-title h2{margin:0}.cctv-title p{margin:5px 0 0;color:var(--muted,#64748b)}
+    .cctv-select{display:flex;gap:10px;align-items:center}.cctv-select select{min-width:180px}.cctv-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.cctv-stat{padding:15px;border:1px solid var(--line,#e2e8f0);border-radius:14px;background:var(--card,#fff)}.cctv-stat span{display:block;color:var(--muted,#64748b);font-size:12px}.cctv-stat strong{display:block;font-size:25px;margin-top:5px}.cctv-shell{overflow:hidden;border-radius:18px;background:#101923;color:#e5edf5;border:1px solid #263746}.cctv-bar{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#172635;gap:10px;flex-wrap:wrap}.cctv-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#a7f3d0}.cctv-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e}.cctv-scene{position:relative;min-height:330px;padding:28px;background:repeating-linear-gradient(0deg,#263440 0,#263440 2px,#1d2a35 2px,#1d2a35 70px);display:flex;align-items:center;justify-content:center}.cctv-scene:before{content:"";position:absolute;inset:18px;border:2px solid #718096;opacity:.35;pointer-events:none}.parking-grid{position:relative;z-index:1;width:min(900px,100%);display:grid;grid-template-columns:repeat(4,minmax(100px,1fr));gap:12px}.parking-bay{min-height:105px;border:2px solid #64748b;border-radius:9px;display:flex;flex-direction:column;justify-content:space-between;padding:9px;background:#172635cc;box-shadow:0 5px 18px #0004}.parking-bay .bay-code{font-weight:800;font-size:15px}.parking-bay .bay-state{font-size:11px;line-height:1.3}.parking-bay .bay-car{font-size:25px;align-self:center;opacity:.95}.parking-bay.FREE{border-color:#4ade80;background:#14532d66}.parking-bay.RESERVED{border-color:#60a5fa;background:#1e40af66}.parking-bay.OCCUPIED{border-color:#f87171;background:#7f1d1d77}.parking-bay.UNBOOKED{border-color:#fbbf24;background:#78350f88}.parking-bay.MAINTENANCE{border-color:#a1a1aa;background:#3f3f4666}.cctv-footer{padding:12px 18px;background:#172635;color:#cbd5e1;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px}.cctv-legend{display:flex;gap:14px;flex-wrap:wrap}.legend{display:flex;align-items:center;gap:6px}.legend i{width:9px;height:9px;border-radius:3px;display:inline-block}.device-note{padding:13px 15px;border-radius:12px;background:#eff6ff;color:#1e40af;font-size:13px}.empty-camera{padding:25px;text-align:center;color:#cbd5e1}.empty-camera strong{display:block;margin-bottom:6px;color:#fff}
+    @@media(max-width:850px){.cctv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.parking-grid{grid-template-columns:repeat(2,minmax(100px,1fr))}.cctv-scene{padding:20px;min-height:280px}}
+</style>
 
-            <form method="post" asp-page-handler="Simulate">
-                <button class="btn outline">Chạy thử 1 lượt giả lập ngẫu nhiên</button>
-                <span class="small-text"> Mở trang Sơ đồ chỗ đỗ ở tab khác để xem ô đổi màu realtime.</span>
-            </form>
+<div class="cctv-page">
+    <div class="cctv-top">
+        <div class="cctv-title">
+            <h2>Giám sát bãi đỗ xe</h2>
+            <p>Theo dõi tình trạng chiếm dụng vị trí theo từng khu vực.</p>
         </div>
+        <form method="get" class="cctv-select">
+            <label for="zoneSelect">Khu vực</label>
+            <select id="zoneSelect" name="ZoneId" onchange="this.form.submit()">
+                @foreach (var zone in Model.Zones)
+                {
+                    <option value="@zone.Id" selected="@(zone.Id == Model.ZoneId)">@zone.Name</option>
+                }
+            </select>
+        </form>
     </div>
 
-    <div class="card">
-        <div class="card-head">Thêm thiết bị</div>
-        <div class="card-body">
-            <form method="post" asp-page-handler="Add" class="form-row">
-                <div class="fg"><label>Mã thiết bị</label><input asp-for="NewDevice.Code" placeholder="S3-04" required /></div>
-                <div class="fg"><label>Tên</label><input asp-for="NewDevice.Name" /></div>
-                <div class="fg">
-                    <label>Loại</label>
-                    <select asp-for="NewDevice.Type">
-                        <option value="Sensor">Cảm biến</option>
-                        <option value="Camera">Camera</option>
-                        <option value="Barrier">Cổng barrier</option>
-                    </select>
-                </div>
-                <div class="fg">
-                    <label>Khu</label>
-                    <select asp-for="NewDevice.ZoneId">
-                        <option value="">Không gắn khu</option>
-                        @foreach (var z in Model.Zones)
-                        {
-                            <option value="@z.Id">@z.Name</option>
-                        }
-                    </select>
-                </div>
-                <button class="btn primary">Thêm</button>
-            </form>
+    @if (!Model.Zones.Any())
+    {
+        <div class="card"><div class="card-body">Chưa có khu vực bãi xe. Vui lòng tạo khu vực trước khi giám sát.</div></div>
+    }
+    else
+    {
+        <div class="cctv-stats">
+            <div class="cctv-stat"><span>Tổng vị trí</span><strong>@Model.Slots.Count</strong></div>
+            <div class="cctv-stat"><span>Đang trống</span><strong style="color:#16a34a">@Model.FreeCount</strong></div>
+            <div class="cctv-stat"><span>Đã đặt · Chưa đến</span><strong style="color:#2563eb">@Model.ReservedCount</strong></div>
+            <div class="cctv-stat"><span>Có xe · Đã đặt</span><strong style="color:#dc2626">@Model.OccupiedBookedCount</strong></div>
+            <div class="cctv-stat"><span>Có xe · Chưa đặt</span><strong style="color:#d97706">@Model.UnbookedCount</strong></div>
         </div>
-    </div>
-</div>
 
-<div class="card">
-    <div class="card-head">Danh sách thiết bị</div>
-    <table class="table">
-        <thead><tr><th>Mã</th><th>Tên</th><th>Loại</th><th>Khu</th><th>Tín hiệu gần nhất</th><th>Trạng thái</th></tr></thead>
-        <tbody>
-            @foreach (var d in Model.Devices)
-            {
-                <tr>
-                    <td><b>@d.Code</b></td>
-                    <td>@d.Name</td>
-                    <td>@Ui.DeviceTypeText(d.Type)</td>
-                    <td>@(d.ParkingZone?.Name ?? "—")</td>
-                    <td class="muted">@(d.LastSeenAt.HasValue ? Ui.DateTimeText(d.LastSeenAt.Value) : "—")</td>
-                    <td>@Ui.DeviceBadge(d.Status)</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-</div>
+        <section class="cctv-shell">
+            <div class="cctv-bar">
+                <div><strong>CAMERA · @Model.ZoneName</strong><div style="font-size:12px;color:#9fb0c0;margin-top:3px">@(Model.Camera?.Code ?? "CAMERA-MÔ-PHỎNG") · Góc nhìn giám sát bãi đỗ</div></div>
+                <div class="cctv-live"><i class="cctv-dot"></i> GIÁM SÁT MÔ PHỎNG</div>
+            </div>
+            <div class="cctv-scene">
+                @if (Model.Slots.Any())
+                {
+                    <div class="parking-grid">
+                        @foreach (var slot in Model.Slots)
+                        {
+                            <div class="parking-bay @slot.State" title="@slot.Code - @slot.StateText">
+                                <span class="bay-code">@slot.Code</span>
+                                <span class="bay-car">@(slot.State is "OCCUPIED" or "UNBOOKED" ? "🚗" : slot.State == "MAINTENANCE" ? "🛠" : slot.State == "RESERVED" ? "🅿" : "")</span>
+                                <span class="bay-state">@slot.StateText</span>
+                                @if (!string.IsNullOrWhiteSpace(slot.Plate))
+                                {
+                                    <small style="font-size:10px;color:#f8fafc">@slot.Plate</small>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-camera"><strong>Khu vực chưa có vị trí đỗ</strong>Thêm vị trí đỗ trong phần quản lý bãi xe để hiển thị sơ đồ giám sát.</div>
+                }
+            </div>
+            <div class="cctv-footer">
+                <div class="cctv-legend">
+                    <span class="legend"><i style="background:#4ade80"></i>Trống</span>
+                    <span class="legend"><i style="background:#60a5fa"></i>Đã đặt, chưa đến</span>
+                    <span class="legend"><i style="background:#f87171"></i>Có xe, đã đặt</span>
+                    <span class="legend"><i style="background:#fbbf24"></i>Có xe, chưa đặt</span>
+                    <span class="legend"><i style="background:#a1a1aa"></i>Bảo trì</span>
+                </div>
+                <span>Cập nhật lúc @Ui.DateTimeText(Model.UpdatedAt)</span>
+            </div>
+        </section>
 
-<div class="card">
-    <div class="card-head">Nhật ký cảm biến (15 bản ghi gần nhất)</div>
-    <table class="table">
-        <thead><tr><th>Thời gian</th><th>Cảm biến</th><th>Chỗ đỗ</th><th>Tín hiệu</th></tr></thead>
-        <tbody>
-            @foreach (var l in Model.Logs)
-            {
-                <tr>
-                    <td class="muted">@Ui.DateTimeText(l.RecordedAt)</td>
-                    <td>@l.Device.Code</td>
-                    <td><b>@l.ParkingSlot.Code</b></td>
-                    <td>@(l.IsOccupied ? "Có xe" : "Trống")</td>
-                </tr>
-            }
-            @if (!Model.Logs.Any())
-            {
-                <tr><td colspan="4" class="empty">Chưa có tín hiệu nào.</td></tr>
-            }
-        </tbody>
-    </table>
+        @if (Model.Camera == null)
+        {
+            <div class="device-note">Khu này chưa có thiết bị loại Camera được khai báo. Màn hình hiện đang hiển thị sơ đồ trạng thái mô phỏng từ dữ liệu hệ thống, không phải video CCTV trực tiếp.</div>
+        }
+        else
+        {
+            <div class="device-note">Thiết bị @Model.Camera.Code – @Model.Camera.Name. Trạng thái thiết bị: @Ui.DeviceBadge(Model.Camera.Status). Màn hình hiện hiển thị sơ đồ trạng thái từ dữ liệu hệ thống; chưa nhận luồng video trực tiếp từ camera.</div>
+        }
+    }
 </div>
