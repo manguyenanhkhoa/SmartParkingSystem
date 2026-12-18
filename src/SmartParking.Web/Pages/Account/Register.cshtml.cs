@@ -47,7 +47,9 @@ public class RegisterModel : AppPageModel
             return Page();
         }
 
-        await SignInHelper.SignInAsync(HttpContext, result.Value!);
-        return RedirectToPage("/Index");
+        //await SignInHelper.SignInAsync(HttpContext, result.Value!);
+        //return RedirectToPage("/Index");
+        TempData["SuccessMessage"] = "Đăng ký tài khoản thành công! Vui lòng đăng nhập.";
+        return RedirectToPage("/Account/Login");
     }
 }

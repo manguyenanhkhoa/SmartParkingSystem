@@ -14,7 +14,26 @@
     {
         <div class="alert">@Model.ErrorMessage</div>
     }
-
+    @* @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            <i class="bi bi-check-circle-fill"></i>
+            @TempData["SuccessMessage"]
+        </div>
+    } *@
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div style="
+            background-color: #dcfce7 !important;
+            color: #166534 !important;
+            border: 1px solid #86efac !important;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin: 16px 0;
+        ">
+            ✓ @TempData["SuccessMessage"]
+        </div>
+    }
     <form method="post">
         <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
         <div class="fg"><label>Email</label><input asp-for="Email" type="email" required /></div>

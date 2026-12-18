@@ -12,6 +12,7 @@ public record SlotStatusRequest(SlotStatus Status);
 
 [ApiController]
 [Route("api/slots")]
+[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 public class SlotsController : ControllerBase
 {
     private readonly ParkingService _parking;

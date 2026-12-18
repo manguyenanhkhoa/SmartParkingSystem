@@ -1,7 +1,8 @@
 @inject NotificationService Notifications
 @{
     var current = ViewContext.RouteData.Values["page"]?.ToString();
-    var isStaff = User.IsStaff();
+    var isCustomer = User.IsInRole(RoleNames.Customer);
+    var isStaff = User.IsInRole(RoleNames.Staff);
     var isAdmin = User.IsInRole(RoleNames.Admin);
     var userId = User.GetUserId() ?? 0;
     var unread = userId > 0 ? await Notifications.UnreadCountAsync(userId) : 0;
@@ -9,18 +10,29 @@
 
     var nav = new List<(string Group, string Path, string Text, bool Show)>
     {
-        ("Chung", "/Index", "Tổng quan", true),
-        ("Chung", "/Parking/Map", "Sơ đồ chỗ đỗ", true),
-        ("Chung", "/Bookings/Index", "Đặt chỗ", true),
-        ("Chung", "/Bookings/Vehicles", "Xe của tôi", true),
-        ("Tài chính", "/Payments/Index", "Hóa đơn & thanh toán", true),
-        ("Tài chính", "/Payments/Wallet", "Ví của tôi", true),
+        // Customer: chức năng tự phục vụ và dữ liệu cá nhân.
+        ("Khách hàng", "/Parking/Map", "Bản đồ bãi đỗ", isCustomer),
+        ("Khách hàng", "/Bookings/Index", "Đặt chỗ của tôi", isCustomer),
+        ("Khách hàng", "/Bookings/Vehicles", "Xe của tôi", isCustomer),
+        ("Tài chính cá nhân", "/Payments/Index", "Hóa đơn của tôi", isCustomer),
+        ("Tài chính cá nhân", "/Payments/Wallet", "Ví của tôi", isCustomer),
         ("Hỗ trợ", "/Support/Notifications", "Thông báo", true),
         ("Hỗ trợ", "/Support/Reviews", "Đánh giá", true),
         ("Hỗ trợ", "/Support/Tickets", "Yêu cầu hỗ trợ", true),
+
+        // Staff: chức năng vận hành, không có ví hoặc danh sách xe cá nhân.
+        ("Vận hành", "/Parking/Map", "Sơ đồ chỗ đỗ", isStaff),
         ("Vận hành", "/Staff/Sessions", "Check-in / Check-out", isStaff),
-        ("Vận hành", "/Staff/ManageParking", "Quản lý bãi & chỗ đỗ", isStaff),
         ("Vận hành", "/Staff/Devices", "Thiết bị & cảm biến", isStaff),
+        ("Vận hành", "/Payments/Index", "Thu tiền & hóa đơn", isStaff),
+
+        // Admin: quản trị toàn hệ thống.
+        ("Quản trị", "/Index", "Dashboard", isAdmin),
+        ("Quản trị", "/Parking/Map", "Sơ đồ bãi đỗ", isAdmin),
+        ("Quản trị", "/Staff/Sessions", "Giám sát phiên gửi xe", isAdmin),
+        ("Quản trị", "/Staff/ManageParking", "Quản lý bãi & chỗ đỗ", isAdmin),
+        ("Quản trị", "/Staff/Devices", "Thiết bị & cảm biến", isAdmin),
+        ("Quản trị", "/Payments/Index", "Hóa đơn toàn hệ thống", isAdmin),
         ("Quản trị", "/Admin/Users", "Người dùng & phân quyền", isAdmin),
         ("Quản trị", "/Admin/Pricing", "Bảng giá & khuyến mãi", isAdmin),
         ("Quản trị", "/Admin/Employees", "Nhân viên & ca làm", isAdmin),

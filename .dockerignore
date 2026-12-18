@@ -1,4 +1,9 @@
 **/bin/
 **/obj/
-.git/
-.vs/
+**/.vs/
+**/.git/
+**/.idea/
+**/TestResults/
+.env
+*.user
+*.suo

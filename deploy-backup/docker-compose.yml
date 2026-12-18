@@ -1,0 +1,23 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "SmartParking@123"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+
+  web:
+    build: .
+    depends_on:
+      - db
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: "Server=db;Database=SmartParkingDb;User Id=sa;Password=SmartParking@123;TrustServerCertificate=True;MultipleActiveResultSets=true"
+    ports:
+      - "5080:8080"
+
+volumes:
+  sqldata:

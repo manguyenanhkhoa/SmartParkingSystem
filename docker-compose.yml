@@ -1,23 +1,42 @@
 services:
-  db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "SmartParking@123"
-    ports:
-      - "1433:1433"
-    volumes:
-      - sqldata:/var/opt/mssql
-
   web:
-    build: .
-    depends_on:
-      - db
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: smartparking-web:latest
+    container_name: smartparking-web
+    restart: unless-stopped
+    env_file:
+      - .env
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__Default: "Server=db;Database=SmartParkingDb;User Id=sa;Password=SmartParking@123;TrustServerCertificate=True;MultipleActiveResultSets=true"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    expose:
+      - "8080"
+    networks:
+      - smartparking
+
+  caddy:
+    image: caddy:2
+    container_name: smartparking-caddy
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
     ports:
-      - "5080:8080"
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - smartparking
+
+networks:
+  smartparking:
 
 volumes:
-  sqldata:
+  caddy_data:
+  caddy_config:

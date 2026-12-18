@@ -7,7 +7,7 @@ namespace SmartParking.Web.Pages.Account;
 
 public class LogoutModel : PageModel
 {
-    public IActionResult OnGet() => RedirectToPage("/Index");
+    public IActionResult OnGet() => RedirectToPage("/Account/Login");
 
     public async Task<IActionResult> OnPostAsync()
     {
